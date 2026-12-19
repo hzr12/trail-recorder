@@ -152,11 +152,16 @@ App.prototype._setReplaySpeed = function (speed) {
 
 App.prototype._onReplayProgress = function (progress) {
   const slider = document.getElementById('replay-slider');
+  const timeEl = document.getElementById('replay-time');
+  // 进度 UI 节流：60fps 回放下 rAF 每帧触发，文本/滑块高频写入是手机卡顿源。
+  // 10fps 更新视觉连续且省掉 5/6 的布局与合成。
+  const now = performance.now();
+  if (now - (this._lastReplayUiTs || 0) < 100) return;
+  this._lastReplayUiTs = now;
   if (slider && document.activeElement !== slider) {
     slider.value = Math.round(progress * 1000);
   }
 
-  const timeEl = document.getElementById('replay-time');
   if (timeEl && this._replayPlayer) {
     const info = this._replayPlayer.getCurrentInfo();
     const elapsed = TrailPlayer.formatDuration(info.elapsedMs);

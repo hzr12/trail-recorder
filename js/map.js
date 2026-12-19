@@ -173,7 +173,9 @@ class MapManager {
 
   _resizeCanvas() {
     const parent = this.canvas.parentElement;
-    const dpr = window.devicePixelRatio || 1;
+    // 手机 DPR 常见 3x：Canvas 像素量是 9 倍，轨迹叠加层绘制/滚动都吃 GPU。
+    // 上限 2x 已超过人眼可辨范围，换取低端机流畅度。
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const w = parent.offsetWidth;
     const h = parent.offsetHeight;
     this.canvas.width = Math.round(w * dpr);

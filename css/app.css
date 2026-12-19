@@ -70,7 +70,7 @@ input, textarea, [contenteditable="true"] { user-select: text; }
   border-radius: 18px 18px 0 0; overflow: hidden;
   max-height: 68vh; max-height: min(68dvh, 620px);
   padding-bottom: var(--safe-bottom);
-  transition: max-height .18s ease;
+  /* 折叠不动画高度：内容 display:none 直接切换，避免手机端整块重排卡顿 */
 }
 .bottom-panel.collapsed { max-height: 118px; }
 .bottom-panel.collapsed .panel-body,
@@ -120,7 +120,7 @@ input, textarea, [contenteditable="true"] { user-select: text; }
 .mode-tab.active { color: var(--accent-1); font-weight: 600; }
 .mode-tab:focus-visible { outline-offset: -3px; }
 
-.panel-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; padding: 4px 16px 18px; }
+.panel-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; padding: 4px 16px 18px; will-change: scroll-position; }
 .panel-body::-webkit-scrollbar { width: 4px; }
 .panel-body::-webkit-scrollbar-thumb { background: var(--line-strong); border-radius: 2px; }
 .tab-pane { animation: none; }
@@ -263,7 +263,7 @@ input, textarea, [contenteditable="true"] { user-select: text; }
 .speed-chart-info, .elev-profile-info { flex: 1; text-align: right; color: var(--muted); font-size: 10px; font-variant-numeric: tabular-nums; }
 .speed-chart-toggle, .elev-profile-toggle { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; color: var(--muted); transition: transform .15s ease; }
 .speed-chart-toggle.collapsed, .elev-profile-toggle.collapsed { transform: rotate(-90deg); }
-.speed-chart-body, .elev-profile-body { height: 152px; padding: 0 8px 8px; overflow: hidden; transition: height .15s ease, padding .15s ease; }
+.speed-chart-body, .elev-profile-body { height: 152px; padding: 0 8px 8px; overflow: hidden; transition: height .12s ease; }
 .speed-chart-body.collapsed, .elev-profile-body.collapsed { height: 0; padding-top: 0; padding-bottom: 0; }
 .speed-chart-body canvas, .elev-profile-body canvas, .histogram-body canvas { width: 100% !important; height: 100% !important; }
 

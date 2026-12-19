@@ -23,9 +23,16 @@ App.prototype._invalidateTrailCache = function () {
   this._trailCache = null;
 };
 
+/** 同时刷新历史与回放两个列表（内部各自 diff，未渲染的容器跳过） */
+App.prototype._renderTrailLists = function () {
+  this._renderTrailLists();
+};
+
 App.prototype._renderTrailList = function () {
   const listEl = document.getElementById('trail-list');
   if (!listEl) return;
+  // 容器不可见（display:none）时跳过渲染，切回 Tab 再渲染
+  if (listEl.offsetParent === null) return;
   this._loadTrailListCached().then((items) => {
     if (!items || items.length === 0) {
       listEl.innerHTML = '<div class="trail-list-empty">暂无历史轨迹</div>';
@@ -38,10 +45,41 @@ App.prototype._renderTrailList = function () {
       listEl.innerHTML = '<div class="trail-list-empty">没有匹配的轨迹</div>';
       return;
     }
-    listEl.innerHTML = list.map((item, i) => this._trailItemHTML(item, false, i)).join('');
-    this._bindTrailItemEvents(listEl, false);
+    this._renderTrailItems(listEl, list, false);
     this._syncBatchToolbar();
   });
+};
+
+/**
+ * key 对齐 diff 渲染：只重建内容变化的卡片，未变的 DOM 节点复用。
+ * 高频场景（收藏置顶/筛选/重命名后）避免整表 innerHTML 重建带来的重排与焦点丢失。
+ */
+App.prototype._renderTrailItems = function (listEl, list, isReplay) {
+  if (!listEl || !Array.isArray(list)) return;
+  const alive = list.map((item) => item.id);
+  const nodes = new Map();
+  for (const el of Array.from(listEl.children)) {
+    if (el.dataset && el.dataset.id) nodes.set(el.dataset.id, el);
+  }
+  // 删除已不在列表中的节点
+  for (const [id, el] of nodes) {
+    if (!alive.includes(id)) el.remove();
+  }
+  // 按序对齐：存在则复用，缺失则新建
+  const frag = document.createDocumentFragment();
+  list.forEach((item, i) => {
+    let el = nodes.get(item.id);
+    if (el) {
+      el.style.setProperty('--i', String(i));
+    } else {
+      el = document.createElement('div');
+      el.innerHTML = this._trailItemHTML(item, isReplay, i).trim();
+      el = el.firstChild;
+      frag.appendChild(el);
+    }
+  });
+  if (frag.childNodes.length) listEl.appendChild(frag);
+  this._bindTrailItemEvents(listEl, isReplay);
 };
 
 App.prototype._replayTrailFromList = function (id) {
@@ -74,6 +112,8 @@ App.prototype._replayTrailFromList = function (id) {
 App.prototype._renderReplayTrailList = function () {
   const listEl = document.getElementById('replay-trail-list');
   if (!listEl) return;
+  // 容器不可见（display:none）时跳过渲染，切回 Tab 再渲染
+  if (listEl.offsetParent === null) return;
   this._loadTrailListCached().then((items) => {
     if (!items || items.length === 0) {
       listEl.innerHTML = '<div class="trail-list-empty">暂无历史轨迹</div>';
@@ -86,8 +126,7 @@ App.prototype._renderReplayTrailList = function () {
       listEl.innerHTML = '<div class="trail-list-empty">没有匹配的轨迹</div>';
       return;
     }
-    listEl.innerHTML = list.map((item, i) => this._trailItemHTML(item, true, i)).join('');
-    this._bindTrailItemEvents(listEl, true);
+    this._renderTrailItems(listEl, list, true);
     this._syncBatchToolbar();
   });
 };
@@ -125,8 +164,7 @@ App.prototype._deleteTrailFromList = function (id) {
           if (data && data.positions) {
             Storage.saveTrailToList(data.positions, name, data.favorite);
             this._invalidateTrailCache();
-            this._renderTrailList();
-            this._renderReplayTrailList();
+            this._renderTrailLists();
           }
         });
       });
@@ -224,8 +262,7 @@ App.prototype._cleanTrail = async function (id) {
     return;
   }
   this._invalidateTrailCache();
-  this._renderTrailList();
-  this._renderReplayTrailList();
+  this._renderTrailLists();
   Toast.show(`已清洗轨迹：${before} → ${after} 点`);
 };
 
@@ -644,8 +681,7 @@ App.prototype._selectAll = function (checked) {
     }
   }
   this._multiSelect = true;
-  this._renderTrailList();
-  this._renderReplayTrailList();
+  this._renderTrailLists();
 };
 
 App.prototype._invertSelection = function () {
@@ -666,8 +702,7 @@ App.prototype._invertSelection = function () {
     });
   }
   this._multiSelect = true;
-  this._renderTrailList();
-  this._renderReplayTrailList();
+  this._renderTrailLists();
 };
 
 App.prototype._toggleMultiSelect = function (force) {
@@ -676,8 +711,7 @@ App.prototype._toggleMultiSelect = function (force) {
     this._historySelected.clear();
     this._replaySelected.clear();
   }
-  this._renderTrailList();
-  this._renderReplayTrailList();
+  this._renderTrailLists();
 };
 
 App.prototype._computeTrailStats = function (positions) {
@@ -788,8 +822,7 @@ App.prototype._showMergeDialog = function (ids, count, totalDist, totalPts) {
         this._invalidateTrailCache();
         Toast.show(`已合并为「${name}」`);
         this._toggleMultiSelect(false);
-        this._renderTrailList();
-        this._renderReplayTrailList();
+        this._renderTrailLists();
       } else {
         Toast.show('合并失败，请重试');
       }
@@ -863,14 +896,12 @@ App.prototype._deleteSelectedTrails = function () {
               .map((t) => Storage.saveTrailToList(t.positions, t.name, t.favorite).catch(() => null))
           ).then(() => {
             this._invalidateTrailCache();
-            this._renderTrailList();
-            this._renderReplayTrailList();
+            this._renderTrailLists();
             this._syncBatchToolbar();
           });
         });
         this._toggleMultiSelect(false);
-        this._renderTrailList();
-        this._renderReplayTrailList();
+        this._renderTrailLists();
         this._syncBatchToolbar();
       });
     });

@@ -222,18 +222,28 @@ App.prototype._updateStatusBar = function (force) {
   const line2 = [sourceBadge, signalHtml, healthPill, motionHtml].filter(Boolean).join('<span class="gps-sep">│</span>');
   const line3 = this._weatherHtml ? this._weatherHtml : '';
 
-  // C2: 只更新三个行容器，持久跟随按钮由 this._gpsFollowBtn 单独维护，避免整段重建丢点击
-  this._gpsLine1.innerHTML =
-    `<span class="${dotClass}" title="${stale ? '定位过期' : isTracking ? '持续追踪中' : '已定位'}"></span>` +
+  // C2: 只更新三个行容器，持久跟随按钮由 this._gpsFollowBtn 单独维护，避免整段重建丢点击。
+  // 性能：按内容哈希 diff，内容未变不触碰 DOM（GPS 状态条每 1~2s 高频触发）
+  const line1 = `<span class="${dotClass}" title="${stale ? '定位过期' : isTracking ? '持续追踪中' : '已定位'}"></span>` +
     `<span class="gps-online">已定位</span>${weakBadge} <span class="gps-elapsed">(${elapsed})</span>`;
-  this._gpsLine2.innerHTML = line2;
-  this._gpsLine3.innerHTML = line3;
+  this._setLineHtml('_gpsLine1', this._gpsLine1, line1);
+  this._setLineHtml('_gpsLine2', this._gpsLine2, line2);
+  this._setLineHtml('_gpsLine3', this._gpsLine3, line3);
 
   if (this._gpsFollowBtn) {
     this._gpsFollowBtn.classList.toggle('active', this._followMode);
-    this._gpsFollowBtn.textContent = this._followMode ? '跟随中' : '跟随';
+    const followText = this._followMode ? '跟随中' : '跟随';
+    if (this._gpsFollowBtn.textContent !== followText) this._gpsFollowBtn.textContent = followText;
     this._gpsFollowBtn.setAttribute('aria-pressed', this._followMode ? 'true' : 'false');
   }
+};
+
+/** 内容哈希 diff：相同 HTML 不重复写 DOM（减少合成/重排） */
+App.prototype._setLineHtml = function (key, el, html) {
+  if (!el) return;
+  if (el._htmlKey === html) return;
+  el._htmlKey = html;
+  el.innerHTML = html;
 };
 
 /* ── 跟随模式切换 ─────────────────────────────────── */
