@@ -30,7 +30,7 @@ export default defineConfig({
         order: 'post',
         handler(html) {
           // 移除全部本地 <script src="./js/*.js">，改为单个合并脚本。
-          // 外部 CDN（腾讯地图 / Chart.js）保持原样。
+          // 腾讯地图 SDK 保持外部 CDN；Chart.js 已本地 vendor（连同 app.js 一起进 APK）。
           let out = html.replace(/<script[^>]*src="\.?\/?js\/[^"]*"[^>]*>\s*<\/script>/g, '');
           out = out.replace(
             '</body>',
@@ -40,7 +40,15 @@ export default defineConfig({
         }
       },
       generateBundle() {
-        const source = scriptOrder()
+        // Chart.js UMD（本地 vendor）先于应用脚本加载
+        const chart = (() => {
+          try {
+            return readFileSync(join(root, 'vendor', 'chart.umd.min.js'), 'utf8');
+          } catch (e) {
+            return '';
+          }
+        })();
+        const app = scriptOrder()
           .map((f) => {
             try {
               return readFileSync(join(root, 'js', f), 'utf8');
@@ -49,7 +57,8 @@ export default defineConfig({
             }
           })
           .join('\n;\n');
-        this.emitFile({ type: 'asset', fileName: 'assets/app.js', source });
+        // 合并为一个文件：Chart.js UMD 与全局脚本共享同一作用域（UMD 工厂自执行，互不干扰）
+        this.emitFile({ type: 'asset', fileName: 'assets/app.js', source: chart + '\n;\n' + app });
       }
     }
   ]

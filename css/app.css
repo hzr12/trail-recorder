@@ -68,7 +68,8 @@ input, textarea, [contenteditable="true"] { user-select: text; }
   background: var(--sheet); color: var(--ink);
   border: 1px solid var(--line); border-bottom: 0;
   border-radius: 18px 18px 0 0; overflow: hidden;
-  max-height: 68vh; max-height: min(68dvh, 620px);
+  /* 展开后保留至少一半地图可视：手机 45vh / 平板 56vh */
+  max-height: min(45vh, 480px);
   padding-bottom: var(--safe-bottom);
   /* 折叠不动画高度：内容 display:none 直接切换，避免手机端整块重排卡顿 */
 }
@@ -476,7 +477,7 @@ input, textarea, [contenteditable="true"] { user-select: text; }
 
 /* ---------- 小屏 / 平板 / 桌面 ---------- */
 @media (max-width: 480px) {
-  .bottom-panel { max-height: min(68dvh, 590px); }
+  .bottom-panel { max-height: min(45vh, 480px); }
   .bottom-panel.collapsed { max-height: 118px; }
   .panel-header { padding-left: 14px; padding-right: 14px; }
   .panel-body { padding-left: 14px; padding-right: 14px; }
@@ -514,7 +515,7 @@ input, textarea, [contenteditable="true"] { user-select: text; }
 @media (min-width: 768px) {
   .bottom-panel {
     left: auto; right: 24px; bottom: 24px; width: 416px;
-    max-height: calc(100dvh - 48px); border: 1px solid var(--line); border-radius: 16px; padding-bottom: 0;
+    max-height: min(56vh, 560px); border: 1px solid var(--line); border-radius: 16px; padding-bottom: 0;
   }
   .bottom-panel.collapsed { max-height: 118px; }
   .panel-body { padding-left: 18px; padding-right: 18px; padding-bottom: 20px; }

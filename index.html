@@ -10,9 +10,7 @@
   <meta name="description" content="途刻 TraceCraft：离线保存你的每一步。记录轨迹、查看总览、重走回放，也能翻阅走过的路。">
 
   <link rel="preconnect" href="https://map.qq.com" crossorigin>
-  <link rel="preconnect" href="https://cdn.jsdelivr.net">
   <link rel="dns-prefetch" href="https://map.qq.com">
-  <link rel="dns-prefetch" href="https://cdn.jsdelivr.net">
   <link rel="icon" type="image/svg+xml" href="./favicon.svg">
   <link rel="apple-touch-icon" href="./favicon.svg">
   <link rel="stylesheet" href="./css/fonts.css">
@@ -353,8 +351,8 @@
 
   <!-- Tencent Map API：必须同步加载（SDK 内部依赖 document.write） -->
   <script charset="utf-8" src="https://map.qq.com/api/js?v=2.exp&key=OB4BZ-D4W3U-B7VVO-4PJWW-6TKDJ-WPB77&libraries=geometry,convertor"></script>
-  <!-- Chart.js：速度 / 海拔曲线。无网络时对应图表静默隐藏，记录功能不受影响。 -->
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js"></script>
+  <!-- Chart.js（本地打包，v4.4.7）：速度/海拔曲线。随 APK 内置，离线可用。 -->
+  <script src="./vendor/chart.umd.min.js"></script>
 
   <!-- 应用脚本：保持以下顺序（全局类按依赖顺序定义；Vite 发布时合并为一个文件）。 -->
   <script src="./js/config.js"></script>
