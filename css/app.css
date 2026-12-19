@@ -67,19 +67,23 @@ input, textarea, [contenteditable="true"] { user-select: text; }
   display: flex; flex-direction: column;
   background: var(--sheet); color: var(--ink);
   border: 1px solid var(--line); border-bottom: 0;
-  border-radius: 18px 18px 0 0; overflow: hidden;
+  border-radius: 18px 18px 0 0;
   /* 展开后保留至少一半地图可视：手机 45vh / 平板 56vh */
   max-height: min(45vh, 480px);
   padding-bottom: var(--safe-bottom);
-  /* 折叠不动画高度：内容 display:none 直接切换，避免手机端整块重排卡顿 */
+  /* 整个面板统一滚动：logo/GPS 状态条/导航随内容一起滑走，不再强制置顶 */
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
 }
+.bottom-panel::-webkit-scrollbar { width: 4px; }
+.bottom-panel::-webkit-scrollbar-thumb { background: var(--line-strong); border-radius: 2px; }
 .bottom-panel.collapsed { max-height: 118px; }
 .bottom-panel.collapsed .panel-body,
 .bottom-panel.collapsed .gps-status { display: none; }
-.panel-handle { flex: none; display: flex; justify-content: center; padding: 8px 0 3px; cursor: grab; touch-action: none; }
-.panel-handle:active { cursor: grabbing; }
+.panel-handle { flex: none; display: flex; justify-content: center; padding: 8px 0 3px; cursor: pointer; }
+.panel-handle:active .handle-bar { background: var(--muted); }
 .handle-bar { display: block; width: 32px; height: 4px; border-radius: 2px; background: var(--line-strong); }
-.panel-handle:hover .handle-bar { background: var(--muted); }
 
 .panel-header {
   flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px;
@@ -121,7 +125,10 @@ input, textarea, [contenteditable="true"] { user-select: text; }
 .mode-tab.active { color: var(--accent-1); font-weight: 600; }
 .mode-tab:focus-visible { outline-offset: -3px; }
 
-.panel-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; padding: 4px 16px 18px; will-change: scroll-position; }
+.panel-body {
+  flex: 1; min-height: 0;
+  padding: 4px 16px 18px;
+}
 .panel-body::-webkit-scrollbar { width: 4px; }
 .panel-body::-webkit-scrollbar-thumb { background: var(--line-strong); border-radius: 2px; }
 .tab-pane { animation: none; }

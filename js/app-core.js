@@ -366,33 +366,14 @@ class App {
       if (pressTimer) { clearTimeout(pressTimer); pressTimer = null; }
     });
 
-    // C5: 把手支持拖拽展开/折叠（上拖展开、下拖折叠；位移不足视为点击 toggle）
-    // 此前只绑 click 且 cursor:grab 语义误导，拖拽让抓取光标有了真实含义
-    let handleDragY = 0;
-    let handleDragged = false;
-    this._panelHandle.addEventListener('pointerdown', (e) => {
-      handleDragY = e.clientY;
-      handleDragged = false;
-      if (this._panelHandle.setPointerCapture) {
-        try { this._panelHandle.setPointerCapture(e.pointerId); } catch (_) {}
-      }
-    });
-    this._panelHandle.addEventListener('pointermove', (e) => {
-      if (!handleDragY) return;
-      if (Math.abs(e.clientY - handleDragY) > 6) handleDragged = true;
-    });
-    this._panelHandle.addEventListener('pointerup', (e) => {
-      if (!handleDragY) return;
-      const dy = e.clientY - handleDragY;
-      handleDragY = 0;
-      if (handleDragged) {
-        this._panelCollapsed = dy > 0; // 下拖折叠、上拖展开
-      } else {
-        this._panelCollapsed = !this._panelCollapsed;
-      }
+    // C5: 面板整体滚动后，把手拖拽与滚动冲突（上滑查看会误触发折叠），改为仅点击 toggle。
+    // 展开/折叠统一走点按把手，滚动手势不再被拦截。
+    this._panelHandle.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this._panelCollapsed = !this._panelCollapsed;
       this._panelUserToggled = true;
       this._bottomPanel.classList.toggle('collapsed', this._panelCollapsed);
-      this._syncTabSlider(this._currentTab); // 展开后 offsetWidth 生效，立即重对齐滑块
+      this._syncTabSlider(this._currentTab);
     });
 
     document.getElementById('theme-btn').addEventListener('click', () => {
