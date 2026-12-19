@@ -90,6 +90,9 @@
         setText('ov-avg-distance', (stats.avgDistance / 1000).toFixed(1) + ' km');
         // 空态友好文案（阶段5）：无轨迹时不显示空白难看的 0
         if (heroLabel) heroLabel.textContent = stats.trailCount === 0 ? '暂无轨迹记录' : '累计里程';
+        // 桌面 / 平板：hero 单元在大数字换行时保留“km”单位
+        const unitEl = document.getElementById('ov-hero-unit');
+        if (unitEl && stats.totalDistance >= 100000) unitEl.textContent = 'km';
       }).catch(function () {
         if (loading) loading.style.display = 'none';
       });

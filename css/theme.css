@@ -1,198 +1,232 @@
 /* ============================================
-   途刻 TraceCraft - 样式
-   设计方向：深色 · 沉浸 · 玻璃质感 · 移动优先
+   途刻 TraceCraft · 基础主题令牌
+   纸面、墨色与单一强调色。圆角克制，颜色纯粹。
+   界面细节见 flat.css（最后加载）。
    ============================================ */
 
-/* ---------- CSS 变量 ---------- */
 :root {
-  --bg-primary: #0B1120;
-  --bg-panel: rgba(18, 28, 50, 0.92);
-  --bg-input: rgba(255, 255, 255, 0.06);
-  --bg-input-focus: rgba(255, 255, 255, 0.10);
-  --bg-hover: rgba(255, 255, 255, 0.08);
-  --border-color: rgba(255, 255, 255, 0.08);
-  --border-active: rgba(0, 212, 170, 0.5);
-  --text-primary: #FFFFFF;
-  --text-secondary: rgba(255, 255, 255, 0.55);
-  /* B1: 原 0.30 叠在深色面板上对比度仅 ~2.6:1（低于 AA 4.5:1 / 大字 3:1）。
-     提亮到 0.55（≈4.0:1），既保留次要信息弱层级，又接近可读下限 */
-  --text-tertiary: rgba(255, 255, 255, 0.55);
-  --accent-1: #00D4AA;
-  --accent-2: #00A3FF;
-  --accent-gradient: linear-gradient(135deg, #00D4AA, #00A3FF);
-  --danger: #FF4757;
-  --warning: #FFA502;
-  --bg-accent-subtle: rgba(0, 212, 170, 0.12);
-  --bg-danger-subtle: rgba(255, 71, 87, 0.12);
-  --bg-warning-subtle: rgba(255, 165, 2, 0.12);
-  --shadow-panel: 0 -8px 40px rgba(0, 0, 0, 0.5);
-  --shadow-fab: 0 4px 16px rgba(0, 0, 0, 0.4);
-  --handle-bar: rgba(255, 255, 255, 0.15);
-  --handle-bar-active: rgba(255, 255, 255, 0.25);
+  color-scheme: light;
+  --paper: #F4F1E8;
+  --sheet: #FAF8F2;
+  --surface: #FFFDF8;
+  --surface-2: #F0EDE3;
+  --ink: #1D2A24;
+  --muted: #56655B;
+  --faint: #657168;
+  --line: #DAD7CB;
+  --line-strong: #BFBDB0;
+  --favorite: #A45F09;
+  --success: #2E6B4A;
+  --danger: #B54438;
+  --danger-solid: #A83B32;
+  --warning: #875815;
+  --overlay: rgba(17, 26, 21, 0.42);
+
+  --bg-primary: var(--paper);
+  --bg-panel: var(--sheet);
+  --bg-input: var(--surface-2);
+  --bg-input-focus: #E8E4D8;
+  --bg-hover: #ECE8DE;
+  --bg-elevated: var(--surface);
+  --border-color: var(--line);
+  --border-active: var(--accent-1);
+  --text-primary: var(--ink);
+  --text-secondary: var(--muted);
+  --text-tertiary: var(--faint);
+  --bg-danger-subtle: #F6E4DD;
+  --bg-warning-subtle: #F1E7D1;
+
+  --font-sans: 'HarmonyOS Sans SC', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --font-mono: 'SF Mono', 'Menlo', 'Monaco', 'Consolas', monospace;
+  --font-num: var(--font-sans);
+  --text-xs: 10px;
+  --text-sm: 12px;
+  --text-base: 13px;
+  --text-lg: 15px;
+  --text-xl: 20px;
+  --text-hero: clamp(40px, 12vw, 58px);
+  --text-stat: 20px;
+  --text-stat-sm: 15px;
+
   --radius-sm: 8px;
   --radius-md: 12px;
-  --radius-lg: 20px;
+  --radius-lg: 16px;
+  --radius-btn: 10px;
   --radius-full: 999px;
-  /* 卡片内区块统一呼吸间距（G16）：替代散乱 margin，形成节奏感 */
-  --card-gap: 10px;
-  /* 毛玻璃（弹出菜单等浮层） */
-  --glass-bg: rgba(255, 255, 255, 0.08);
-  --glass-border: rgba(255, 255, 255, 0.18);
-  /* 玻璃质感增强（G1）：顶部高光 + 斜向折射 sheen（模拟真实玻璃，避免大色块塑料感） */
-  --glass-sheen: linear-gradient(135deg, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0) 42%);
-  --glass-top-hi: linear-gradient(180deg, rgba(255, 255, 255, 0.10), rgba(255, 255, 255, 0) 30%);
-  /* 主色微染阴影：玻璃更通透（替代纯黑阴影） */
-  --shadow-glass: 0 8px 30px rgba(0, 163, 255, 0.10), 0 2px 8px rgba(0, 0, 0, 0.25);
-  --font-sans: 'HarmonyOS Sans SC', -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'PingFang SC', 'Helvetica Neue', sans-serif;
-  --font-mono: 'SF Mono', 'Menlo', 'Monaco', 'Consolas', monospace;
-  /* 数字排版：等宽数字，防止里程/时长滚动时字宽跳动 */
-  --font-num: 'SF Mono', 'Menlo', 'Monaco', 'Consolas', monospace;
-  /* 层级字号：Hero（总览主指标）→ Stat（指标卡数字） */
-  --text-hero: clamp(38px, 12vw, 56px);
-  --text-stat: clamp(20px, 5.5vw, 26px);
-  --text-stat-sm: 15px;
-  /* 主色发光（暗色强、浅色弱，见 [data-theme="light"] 覆盖） */
-  --accent-glow: 0 0 12px rgba(6, 182, 212, 0.35);
-  /* 三级阴影 */
-  --elev-1: 0 1px 2px rgba(0, 0, 0, 0.25);
-  --elev-2: 0 4px 14px rgba(0, 0, 0, 0.30);
-  --elev-3: 0 12px 32px rgba(0, 0, 0, 0.40);
-  /* 间距节奏 */
+
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
   --space-4: 16px;
   --space-5: 24px;
   --space-6: 32px;
+  --card-gap: 10px;
   --safe-bottom: env(safe-area-inset-bottom, 0px);
 
-  /* 重构 Phase0：统一设计令牌（圆角 / 字号 / 动效） */
-  --radius-btn: 12px;
-  --text-xs: 10px;
-  --text-sm: 12px;
-  --text-base: 13px;
-  --text-lg: 15px;
-  --text-xl: 20px;
-  --dur-fast: 0.15s;
-  --dur-normal: 0.25s;
-  --dur-slow: 0.42s;
-  --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+  /* 所有旧组件的渐变/阴影统一压平为纯色与零阴影。 */
+  --accent-gradient: var(--accent-1);
+  --shadow-panel: none;
+  --shadow-fab: none;
+  --shadow-glass: none;
+  --accent-glow: none;
+  --elev-1: none;
+  --elev-2: none;
+  --elev-3: none;
+  --glass-bg: var(--surface);
+  --glass-border: var(--line);
+  --glass-sheen: none;
+  --glass-top-hi: none;
+  --handle-bar: var(--line-strong);
+  --handle-bar-active: var(--ink);
+  --dur-fast: 0.12s;
+  --dur-normal: 0.18s;
+  --dur-slow: 0.24s;
+  --ease-spring: cubic-bezier(0.32, 0.72, 0, 1);
+
+  /* 默认强调色：松石 */
+  --accent-1: #0C6B63;
+  --accent-2: #0C6B63;
+  --accent-ink: #FFFFFF;
+  --accent-soft: #E0F0EC;
+  --accent-line: #A9D3CD;
+  --accent-hover: #08574F;
+  --bg-accent-subtle: var(--accent-soft);
 }
 
-/* ---------- 主色彩色方案 ---------- */
-/* 默认 途刻蓝青 */
-:root, [data-accent="cyan"] {
-  --accent-1: #06B6D4;
-  --accent-2: #3B82F6;
-  --accent-gradient: linear-gradient(135deg, #3B82F6, #06B6D4);
-  --border-active: rgba(6, 182, 212, 0.5);
-  --bg-accent-subtle: rgba(6, 182, 212, 0.12);
-}
+/* 浅色 · 其余四种强调色 */
 [data-accent="green"] {
-  --accent-1: #34D399;
-  --accent-2: #059669;
-  --accent-gradient: linear-gradient(135deg, #34D399, #059669);
-  --border-active: rgba(52, 211, 153, 0.5);
-  --bg-accent-subtle: rgba(52, 211, 153, 0.12);
+  --accent-1: #49682F;
+  --accent-2: #49682F;
+  --accent-ink: #FFFFFF;
+  --accent-soft: #EAF0DF;
+  --accent-line: #C3D2AF;
+  --accent-hover: #3B5526;
 }
 [data-accent="blue"] {
-  --accent-1: #60A5FA;
-  --accent-2: #3B82F6;
-  --accent-gradient: linear-gradient(135deg, #60A5FA, #3B82F6);
-  --border-active: rgba(96, 165, 250, 0.5);
-  --bg-accent-subtle: rgba(96, 165, 250, 0.12);
+  --accent-1: #2D5B9E;
+  --accent-2: #2D5B9E;
+  --accent-ink: #FFFFFF;
+  --accent-soft: #E5EDF7;
+  --accent-line: #B4CBE5;
+  --accent-hover: #244B85;
 }
 [data-accent="purple"] {
-  --accent-1: #A78BFA;
-  --accent-2: #7C3AED;
-  --accent-gradient: linear-gradient(135deg, #A78BFA, #7C3AED);
-  --border-active: rgba(167, 139, 250, 0.5);
-  --bg-accent-subtle: rgba(167, 139, 250, 0.12);
+  --accent-1: #674B8D;
+  --accent-2: #674B8D;
+  --accent-ink: #FFFFFF;
+  --accent-soft: #EEE7F5;
+  --accent-line: #D3C2E5;
+  --accent-hover: #543B76;
 }
 [data-accent="orange"] {
-  --accent-1: #FB923C;
-  --accent-2: #EA580C;
-  --accent-gradient: linear-gradient(135deg, #FB923C, #EA580C);
-  --border-active: rgba(251, 146, 60, 0.5);
-  --bg-accent-subtle: rgba(251, 146, 60, 0.12);
-}
-/* ---------- 浅色主题 ---------- */
-[data-theme="light"] {
-  --bg-primary: #f0f4f8;
-  --bg-panel: rgba(255, 255, 255, 0.96);
-  --bg-input: rgba(0, 0, 0, 0.04);
-  --bg-input-focus: rgba(0, 0, 0, 0.07);
-  --bg-hover: rgba(0, 0, 0, 0.05);
-  --border-color: rgba(0, 0, 0, 0.10);
-  --text-primary: #1a1a2e;
-  --text-secondary: rgba(0, 0, 0, 0.50);
-  --text-tertiary: rgba(0, 0, 0, 0.50);
-  --shadow-panel: 0 -8px 40px rgba(0, 0, 0, 0.10);
-  --shadow-fab: 0 4px 16px rgba(0, 0, 0, 0.12);
-  --bg-danger-subtle: rgba(255, 71, 87, 0.08);
-  --bg-warning-subtle: rgba(255, 165, 2, 0.10);
-  --handle-bar: rgba(0, 0, 0, 0.15);
-  --handle-bar-active: rgba(0, 0, 0, 0.25);
-  /* 浅色主题毛玻璃 */
-  --glass-bg: rgba(255, 255, 255, 0.72);
-  --glass-border: rgba(0, 0, 0, 0.14);
-  /* 浅色下阴影转中性，避免灰白塑料感 */
-  --shadow-glass: 0 8px 30px rgba(30, 60, 120, 0.10), 0 2px 8px rgba(0, 0, 0, 0.08);
-  /* 浅色主题：发光与阴影重新校准（暗色高光在白底会糊成一团） */
-  --accent-glow: 0 0 10px rgba(6, 182, 212, 0.18);
-  --elev-1: 0 1px 2px rgba(16, 32, 64, 0.06);
-  --elev-2: 0 4px 14px rgba(16, 32, 64, 0.10);
-  --elev-3: 0 12px 32px rgba(16, 32, 64, 0.14);
+  --accent-1: #9C4E24;
+  --accent-2: #9C4E24;
+  --accent-ink: #FFFFFF;
+  --accent-soft: #F7E8DB;
+  --accent-line: #E4C4AA;
+  --accent-hover: #823F1C;
 }
 
-[data-theme="light"] .qq-map .map-controls {
-  filter: none;
+/* 深色 · 暖黑纸面，不使用纯黑与发光 */
+[data-theme="dark"] {
+  color-scheme: dark;
+  --paper: #101612;
+  --sheet: #151D18;
+  --surface: #1B2520;
+  --surface-2: #222E27;
+  --ink: #E9EEE5;
+  --muted: #A8B3A8;
+  --faint: #87958A;
+  --line: #2C3A31;
+  --line-strong: #435447;
+  --favorite: #E7B865;
+  --success: #87C49C;
+  --danger: #EB9388;
+  --danger-solid: #A83B32;
+  --warning: #E6B56C;
+  --overlay: rgba(1, 5, 2, 0.62);
+  --bg-panel: var(--sheet);
+  --bg-input: var(--surface-2);
+  --bg-input-focus: #2A382F;
+  --bg-hover: #27352D;
+  --bg-danger-subtle: #3D2723;
+  --bg-warning-subtle: #3B2F1D;
+  --bg-accent-subtle: var(--accent-soft);
+
+  /* 深色默认强调色：松石 */
+  --accent-1: #7CDACC;
+  --accent-2: #7CDACC;
+  --accent-ink: #0B2925;
+  --accent-soft: #1A3834;
+  --accent-line: #2F5A54;
+  --accent-hover: #98E5DA;
+}
+[data-theme="dark"][data-accent="green"] {
+  --accent-1: #A7CD87;
+  --accent-2: #A7CD87;
+  --accent-ink: #16240E;
+  --accent-soft: #2A3721;
+  --accent-line: #425638;
+  --accent-hover: #BADE9B;
+}
+[data-theme="dark"][data-accent="blue"] {
+  --accent-1: #96BBEF;
+  --accent-2: #96BBEF;
+  --accent-ink: #0E1D32;
+  --accent-soft: #202F45;
+  --accent-line: #365275;
+  --accent-hover: #B0CFF9;
+}
+[data-theme="dark"][data-accent="purple"] {
+  --accent-1: #C6ADE7;
+  --accent-2: #C6ADE7;
+  --accent-ink: #20132F;
+  --accent-soft: #32273F;
+  --accent-line: #514167;
+  --accent-hover: #D7C4F1;
+}
+[data-theme="dark"][data-accent="orange"] {
+  --accent-1: #F0B181;
+  --accent-2: #F0B181;
+  --accent-ink: #2D1B0B;
+  --accent-soft: #3C2B1D;
+  --accent-line: #64472E;
+  --accent-hover: #F7C59B;
 }
 
-/* 主题切换按钮 */
+/* 应用栏中的“外观”入口（尺寸与小屏触摸区也见 flat.css） */
 .theme-toggle {
-  position: absolute;
-  right: 16px;
-  top: 50%;
-  transform: translateY(-50%);
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  display: flex;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: var(--text-tertiary);
-  background: var(--bg-input);
-  border: 1px solid var(--border-color);
-  cursor: pointer;
-  transition: all 0.2s ease;
+  gap: 6px;
+  min-width: 44px;
+  min-height: 44px;
   flex-shrink: 0;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  color: var(--ink);
+  background: var(--surface);
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
 }
 .theme-toggle:hover {
-  background: var(--bg-hover);
-  color: var(--text-secondary);
+  background: var(--surface-2);
+  color: var(--ink);
 }
 .theme-toggle:active {
-  transform: translateY(-50%) scale(0.88);
+  background: var(--accent-soft);
+}
+.theme-toggle:focus-visible {
+  outline: 2px solid var(--accent-1);
+  outline-offset: 2px;
+}
+.theme-toggle svg {
+  flex-shrink: 0;
 }
 
 @media (max-width: 480px) {
   .theme-toggle {
-    right: 10px;
-    width: 30px;
-    height: 30px;
-  }
-  .theme-toggle svg {
-    width: 14px;
-    height: 14px;
-  }
-  /* 扩大点击热区到 ≥40px，避免移动端误触/难以命中 */
-  .theme-toggle::after {
-    content: '';
-    position: absolute;
-    inset: -6px;
-    border-radius: 50%;
+    min-height: 44px;
   }
 }
-
-/* ---------- 主色选择器（已由 data-accent 系统取代，主色选择 UI 未实现，样式留待后续） ---------- */

@@ -358,6 +358,9 @@ const testCode = `
   const themeCss = __readThemeCss();
   check('主题按钮窄屏触摸区(≥44px)', themeCss.indexOf('.theme-toggle') >= 0 && themeCss.indexOf('max-width: 480px') >= 0);
   check('响应式含 360 超小屏适配', respCss.indexOf('max-width: 360px') >= 0);
+  const appCss = __readAppCss();
+  check('扁平样式表含总览窄屏网格规则', appCss.indexOf('#tab-overview .overview-grid') >= 0);
+  check('扁平样式表含 360 超小屏适配', appCss.indexOf('max-width: 360px') >= 0);
 
   console.log('=== 19. 总览聚合边界容错 (阶段5) ===');
   const one = TrailOverview.aggregate([{ distance: 1500, duration: 900, createdAt: Date.parse('2026-02-01T09:00:00') }]);
@@ -482,6 +485,7 @@ sandbox.__readConfig = () => fs.readFileSync(path.join(JS_DIR, 'config.js'), 'ut
 sandbox.__readGpsManager = () => fs.readFileSync(path.join(JS_DIR, 'gps-manager.js'), 'utf8');
 sandbox.__readResponsiveCss = () => fs.readFileSync(path.join(ROOT, 'css', 'responsive.css'), 'utf8');
 sandbox.__readThemeCss = () => fs.readFileSync(path.join(ROOT, 'css', 'theme.css'), 'utf8');
+sandbox.__readAppCss = () => fs.readFileSync(path.join(ROOT, 'css', 'app.css'), 'utf8');
 sandbox.captured = captured;
 
 try {

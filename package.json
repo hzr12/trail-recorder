@@ -1,0 +1,16 @@
+{
+  "name": "trail-recorder",
+  "version": "1.0.0",
+  "private": true,
+  "description": "途刻 TraceCraft — 轨迹记录与回放的纯前端 PWA",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "node scripts/test-optimizations.js"
+  },
+  "devDependencies": {
+    "vite": "^7.0.0"
+  }
+}
+

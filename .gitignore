@@ -24,6 +24,9 @@ HarmonyOS Sans/
 # 由 CI 从根目录自动生成并打进 APK，不入库（见 .github/workflows/android-build.yml）
 native/web/
 
+# Vite 构建产物（CI 自行构建，本地不入库）
+dist/
+
 docs/*
 
 test/*

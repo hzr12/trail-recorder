@@ -67,7 +67,7 @@ class App {
     this._lastRawPos = null;
     this._lastDistPos = null;
     this._lastFullUpdate = 0;
-    this._panelCollapsed = window.innerWidth <= CONFIG.MOBILE_BREAKPOINT;
+    this._panelCollapsed = false; // 新界面：默认展开工作台，导航始终可见（旧版窄屏自动折叠）
     this._panelUserToggled = false;
     this._watchingBeforeHide = false;
     this._restoringView = false;
@@ -201,14 +201,13 @@ class App {
     this._panelMediaqueryChange = (e) => {
       // 用户手动切换过面板状态后，不再被断点变化强制覆盖
       if (this._panelUserToggled) return;
-      this._panelCollapsed = e.matches;
-      this._bottomPanel.classList.toggle('collapsed', e.matches);
-      // 断点切换后容器宽度变化，重新对齐 Tab 滑块
+      // 新界面：断点变化只重对齐 Tab 滑块，不再强制折叠
       this._syncTabSlider(this._currentTab);
     };
     this._panelMediaQuery.addEventListener('change', this._panelMediaqueryChange);
 
     this._restoreTheme();
+    this._restoreAccent();
     this._restoreTrailSmoothing();
     this._restoreAutoPause();
     this._loadState();
@@ -276,6 +275,17 @@ class App {
     }, CONFIG.POSITION_STALE_MS / 10);
 
     this._updatePowerStatus();
+    if (typeof this._setupFlatUI === 'function') this._setupFlatUI();
+  }
+
+  /** 恢复用户选择的强调色（5 选 1，持久化于 localStorage['trailcraft_accent']） */
+  _restoreAccent() {
+    let accent = 'cyan';
+    try {
+      const saved = localStorage.getItem('trailcraft_accent');
+      if (['cyan', 'green', 'blue', 'purple', 'orange'].includes(saved)) accent = saved;
+    } catch (e) {}
+    document.documentElement.setAttribute('data-accent', accent);
   }
 
   _setupUI() {
@@ -395,7 +405,14 @@ class App {
       this._syncTabSlider(this._currentTab); // 展开后 offsetWidth 生效，立即重对齐滑块
     });
 
-    document.getElementById('theme-btn').addEventListener('click', () => this._toggleTheme());
+    document.getElementById('theme-btn').addEventListener('click', () => {
+      // 新界面：外观按钮打开「外观与配色」面板（app-ui.js）
+      if (typeof this._openAppearance === 'function') {
+        this._openAppearance();
+      } else {
+        this._toggleTheme();
+      }
+    });
 
     // Tab 切换
     document.querySelectorAll('.mode-tab').forEach((btn) => {
@@ -1352,6 +1369,19 @@ class App {
     this._watchSystemTheme();
   }
 
+  /**
+   * 恢复用户选择的强调色（5 选 1，默认松石）。
+   * 持久化于 localStorage['trailcraft_accent']，仅影响 --accent-* 令牌。
+   */
+  _restoreAccent() {
+    let accent = 'cyan';
+    try {
+      const saved = localStorage.getItem('trailcraft_accent');
+      if (['cyan', 'green', 'blue', 'purple', 'orange'].indexOf(saved) >= 0) accent = saved;
+    } catch (e) {}
+    document.documentElement.setAttribute('data-accent', accent);
+  }
+
   /** 系统是否偏好深色（无 matchMedia 时保守返回 true） */
   _systemPrefersDark() {
     try {
@@ -1440,10 +1470,22 @@ class App {
   _updateChartTheme() {
     if (!this._speedChart && !this._elevChart) return;
     const isDark = this._theme === 'dark';
-    const gridColor = isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.08)';
-    const textColor = isDark ? 'rgba(255,255,255,0.5)' : 'rgba(0,0,0,0.5)';
+    const gridColor = isDark ? 'rgba(255,255,255,0.10)' : 'rgba(0,0,0,0.08)';
+    const textColor = isDark ? 'rgba(255,255,255,0.55)' : 'rgba(0,0,0,0.55)';
+    // 线条色跟随强调色（--accent-1），明暗主题切换时同步
+    let accent = '';
+    try {
+      accent = getComputedStyle(document.documentElement).getPropertyValue('--accent-1').trim();
+    } catch (e) {}
+    if (!accent) accent = isDark ? '#7CDACC' : '#0C6B63';
+    const tint = accent + '26';
     // 速度曲线
     if (this._speedChart) {
+      const ds = this._speedChart.data.datasets[0];
+      if (ds) {
+        ds.borderColor = accent;
+        ds.backgroundColor = tint;
+      }
       const scales = this._speedChart.options.scales;
       if (scales?.x?.ticks) scales.x.ticks.color = textColor;
       if (scales?.x?.title) scales.x.title.color = textColor;
@@ -1455,6 +1497,11 @@ class App {
     }
     // 海拔剖面
     if (this._elevChart) {
+      const ds = this._elevChart.data.datasets[0];
+      if (ds) {
+        ds.borderColor = accent;
+        ds.backgroundColor = tint;
+      }
       const scales = this._elevChart.options.scales;
       if (scales?.x?.ticks) scales.x.ticks.color = textColor;
       if (scales?.x?.title) scales.x.title.color = textColor;
@@ -1470,6 +1517,11 @@ class App {
   _updateThemeBtn() {
     const btn = document.getElementById('theme-btn');
     if (!btn) return;
+    // 新界面：外观按钮自带静态图标与文案，不再整体替换 innerHTML
+    if (btn.querySelector && btn.querySelector('.appearance-trigger-icon')) {
+      btn.title = '外观与配色';
+      return;
+    }
     const SVG = (body) =>
       '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" ' +
       'stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + body + '</svg>';

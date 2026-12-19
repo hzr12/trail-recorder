@@ -116,8 +116,8 @@ App.prototype._initElevProfileChart = function (positions) {
     data: {
       datasets: [{
         data: [],
-        borderColor: '#22c55e',
-        backgroundColor: 'rgba(34,197,94,0.15)',
+        borderColor: '#0C6B63',
+        backgroundColor: 'rgba(12,107,99,0.15)',
         borderWidth: 1.5,
         pointRadius: 0,
         tension: 0.3,

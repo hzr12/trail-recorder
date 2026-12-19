@@ -10,6 +10,9 @@ on:
       - 'index.html'
       - 'js/**'
       - 'css/**'
+      - 'vite.config.js'
+      - 'package.json'
+      - 'package-lock.json'
   workflow_dispatch:
 
 permissions:
@@ -81,10 +84,17 @@ jobs:
           echo "adaptive: $(ls "$RES/mipmap-anydpi-v26/ic_launcher.xml" 2>/dev/null || echo 'MISSING')"
           echo "vector fg: $(ls "$RES/drawable-v24/ic_launcher_foreground.xml" 2>/dev/null || echo 'MISSING')"
 
-      - name: 复制 Web 资源到 native/web/
+      - name: 构建 Web 前端（Vite 打包，输出 dist/）
         run: |
+          npm ci --no-audit --no-fund
+          npm run build
+          ls -la dist/
+
+      - name: 复制 Web 构建产物到 native/web/
+        run: |
+          rm -rf native/web
           mkdir -p native/web
-          cp -R index.html js css native/web/
+          cp -R dist/. native/web/
           ls -la native/web/
 
       - name: 同步 Web 资源到 Android 项目

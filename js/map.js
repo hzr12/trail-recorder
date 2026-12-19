@@ -75,7 +75,13 @@ class MapManager {
     this.map = new qq.maps.Map(mapEl, {
       center: new qq.maps.LatLng(center.lat, center.lng),
       zoom: zoom || CONFIG.DEFAULT_ZOOM,
-      mapTypeId: qq.maps.MapTypeId.ROADMAP
+      mapTypeId: qq.maps.MapTypeId.ROADMAP,
+      // 扁平界面：关闭 SDK 自带控件（缩放/平移/类型/比例尺），改由应用侧平面按钮承担
+      zoomControl: false,
+      panControl: false,
+      mapTypeControl: false,
+      scaleControl: false,
+      disableDefaultUI: true
     });
 
     this._syncCenter = new qq.maps.LatLng(center.lat, center.lng);
@@ -184,6 +190,10 @@ class MapManager {
 
   setTheme(theme) {
     this._theme = theme;
+    // 扁平界面：主题变更时同步未加载瓦片的底图背景色
+    try {
+      this.map.setOptions({ backgroundColor: theme === 'dark' ? '#101612' : '#F4F1E8' });
+    } catch (e) {}
   }
 
   /* ================================================================

@@ -1,54 +1,79 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-theme="light" data-accent="cyan">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#F4F1E8">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="theme-color" content="#0F172A">
   <meta name="apple-mobile-web-app-title" content="途刻">
-  <title>途刻</title>
-  <!-- 预热外部连接：提前建立与腾讯地图/Chart.js CDN 的 TCP+TLS 握手，减少首屏等待 -->
+  <title>途刻 · 把路走成轨迹</title>
+  <meta name="description" content="途刻 TraceCraft：离线保存你的每一步。记录轨迹、查看总览、重走回放，也能翻阅走过的路。">
+
   <link rel="preconnect" href="https://map.qq.com" crossorigin>
   <link rel="preconnect" href="https://cdn.jsdelivr.net">
   <link rel="dns-prefetch" href="https://map.qq.com">
   <link rel="dns-prefetch" href="https://cdn.jsdelivr.net">
-  <link rel="icon" type="image/svg+xml" href="favicon.svg?v=20260805">
-  <link rel="apple-touch-icon" href="favicon.svg?v=20260805">
-  <link rel="stylesheet" href="css/fonts.css?t=20260805v9">
-  <link rel="stylesheet" href="css/theme.css?t=20260830v12">
-  <link rel="stylesheet" href="css/base.css?t=20260830v11">
-  <link rel="stylesheet" href="css/map.css?t=20260805v9">
-  <link rel="stylesheet" href="css/panel.css?t=20260810v17">
-  <link rel="stylesheet" href="css/gps.css?t=20260830v13">
-  <link rel="stylesheet" href="css/trail.css?t=20260830v19">
-  <link rel="stylesheet" href="css/toast-modal.css?t=20260810v11">
-  <link rel="stylesheet" href="css/responsive.css?t=20260830v10">
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg">
+  <link rel="apple-touch-icon" href="./favicon.svg">
+  <link rel="stylesheet" href="./css/fonts.css">
+  <link rel="stylesheet" href="./css/theme.css">
+  <link rel="stylesheet" href="./css/app.css">
 </head>
 <body>
-  <div id="map">
+  <!-- 底图：腾讯地图继续全屏铺底，速度分色 / 定位精度 / 起终点由 Canvas 叠加 -->
+  <main id="map" aria-label="轨迹地图">
     <canvas id="circle-canvas"></canvas>
     <canvas id="overlay-canvas"></canvas>
-  </div>
+  </main>
 
-  <!-- 浮动控制按钮组 -->
   <div class="floating-buttons">
-    <button id="gps-btn" class="fab-btn" title="定位到我的位置" aria-label="定位">
-      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <circle cx="12" cy="10" r="3"/>
-        <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+    <button id="gps-btn" class="fab-btn" type="button" title="定位到我的位置" aria-label="获取或停止定位">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2" fill="currentColor" stroke="none"/>
+        <path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>
       </svg>
       <span class="pulse-ring"></span>
     </button>
   </div>
 
-  <!-- 底部控制面板 -->
-  <div class="bottom-panel" id="bottomPanel">
-    <div class="panel-handle">
-      <div class="handle-bar"></div>
+  <!-- 地图自带的悬浮控件已关闭，改用贴合界面的平面按钮 -->
+  <div class="map-tools" role="group" aria-label="地图工具">
+    <button id="map-zoom-in" class="map-tool-btn" type="button" title="放大地图" aria-label="放大地图">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+    </button>
+    <button id="map-zoom-out" class="map-tool-btn" type="button" title="缩小地图" aria-label="缩小地图">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg>
+    </button>
+    <button id="map-type-btn" class="map-tool-btn" type="button" title="切换地图样式" aria-label="切换卫星地图" aria-pressed="false">卫星</button>
+  </div>
+
+  <!-- 底部工作台：定位状态 → 应用栏 → 四页导航 → 当前页 -->
+  <aside class="bottom-panel" id="bottomPanel" aria-label="途刻工作台">
+    <div class="panel-handle" title="拖动或点击收展面板" role="button" tabindex="0" aria-label="展开或收起面板">
+      <span class="handle-bar"></span>
     </div>
 
-    <!-- GPS 状态条 -->
+    <header class="panel-header">
+      <div class="brand-lockup">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 32 32" width="24" height="24" fill="none" aria-hidden="true">
+            <path d="M7 24c4 0 4-8 8-9s6-7 10-8" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+            <circle cx="7" cy="24" r="2.5" fill="currentColor"/><circle cx="25" cy="7" r="2.5" fill="currentColor"/>
+          </svg>
+        </span>
+        <div class="brand-copy">
+          <span class="brand-kicker">TRACECRAFT · 行走备忘录</span>
+          <h1 class="panel-title">途刻</h1>
+        </div>
+      </div>
+      <button id="theme-btn" class="theme-toggle" type="button" title="外观与配色" aria-label="打开外观与配色" aria-haspopup="dialog" aria-controls="appearance-overlay">
+        <span class="appearance-trigger-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>
+        </span>
+        <span class="appearance-trigger-text">外观</span>
+      </button>
+    </header>
+
     <div class="gps-status" id="gps-status">
       <div class="gps-follow-wrap" id="gps-follow-wrap"></div>
       <div class="gps-line1" id="gps-line1"></div>
@@ -56,333 +81,305 @@
       <div class="gps-line3" id="gps-line3"></div>
     </div>
 
-    <div class="panel-header">
-      <h1 class="panel-title">途刻</h1>
-      <button id="theme-btn" class="theme-toggle" title="主题：跟随系统（点击切换）">
-        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <circle cx="12" cy="12" r="5"/>
-          <path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/>
-        </svg>
-      </button>
-    </div>
-
-    <!-- Tab 切换 -->
-    <div class="mode-tabs" id="mode-tabs" role="tablist" aria-label="功能切换">
+    <nav class="mode-tabs" id="mode-tabs" role="tablist" aria-label="功能切换">
       <span class="mode-tab-slider" aria-hidden="true"></span>
-      <button class="mode-tab active" role="tab" aria-selected="true" aria-controls="tab-record" id="tab-record-btn" data-tab="record">
-        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M4 20c2-5 5-7 7-13"/>
-          <circle cx="4" cy="20" r="1.5"/>
-          <circle cx="17" cy="7" r="1.5"/>
-        </svg>
+      <button class="mode-tab active" role="tab" type="button" aria-selected="true" aria-controls="tab-record" id="tab-record-btn" data-tab="record">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 18c4-1 3-8 7-9s4-4 7-5"/><circle cx="5" cy="18" r="1.6" fill="currentColor"/><circle cx="19" cy="4" r="1.6" fill="currentColor"/></svg>
         记录
       </button>
-      <button class="mode-tab" role="tab" aria-selected="false" aria-controls="tab-overview" id="tab-overview-btn" data-tab="overview">
-        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <line x1="6" y1="20" x2="6" y2="13"/>
-          <line x1="12" y1="20" x2="12" y2="4"/>
-          <line x1="18" y1="20" x2="18" y2="9"/>
-        </svg>
+      <button class="mode-tab" role="tab" type="button" aria-selected="false" aria-controls="tab-overview" id="tab-overview-btn" data-tab="overview">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20v-7M12 20V5M19 20V10"/></svg>
         总览
       </button>
-      <button class="mode-tab" role="tab" aria-selected="false" aria-controls="tab-replay" id="tab-replay-btn" data-tab="replay">
-        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <polygon points="5,3 19,12 5,21" fill="currentColor" stroke="none"/>
-          <line x1="19" y1="4" x2="19" y2="20"/>
-        </svg>
+      <button class="mode-tab" role="tab" type="button" aria-selected="false" aria-controls="tab-replay" id="tab-replay-btn" data-tab="replay">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 5l12 7-12 7z"/></svg>
         回放
       </button>
-      <button class="mode-tab" role="tab" aria-selected="false" aria-controls="tab-history" id="tab-history-btn" data-tab="history">
-        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M12 8v4l3 3"/>
-          <circle cx="12" cy="12" r="10"/>
-        </svg>
+      <button class="mode-tab" role="tab" type="button" aria-selected="false" aria-controls="tab-history" id="tab-history-btn" data-tab="history">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3 2"/></svg>
         历史
       </button>
-    </div>
+    </nav>
 
     <div class="panel-body">
-      <!-- 记录 Tab -->
-      <div id="tab-record" class="tab-pane" role="tabpanel" aria-labelledby="tab-record-btn">
-      <div class="panel-card card-record">
-      <!-- 轨迹记录 -->
-      <div class="trail-section">
-        <div class="trail-header">
-          <span class="field-label">轨迹记录</span>
-        </div>
-        <div class="rec-stats-grid" id="rec-stats-grid">
-          <div class="rec-stat">
-            <span class="rec-stat-label">距离</span>
-            <span class="rec-stat-value" id="trail-distance">0m</span>
+      <!-- 记录 -->
+      <section id="tab-record" class="tab-pane" role="tabpanel" aria-labelledby="tab-record-btn">
+        <div class="trail-section">
+          <div class="trail-header">
+            <span class="field-label">本次轨迹</span>
+            <span class="eyebrow">FIELD NOTES</span>
           </div>
-          <div class="rec-stat">
-            <span class="rec-stat-label">时长</span>
-            <span class="rec-stat-value" id="rec-duration">--</span>
+          <div class="rec-stats-grid" id="rec-stats-grid" aria-label="本次轨迹实时数据">
+            <div class="rec-stat"><span class="rec-stat-label">距离</span><span class="rec-stat-value" id="trail-distance">0m</span></div>
+            <div class="rec-stat"><span class="rec-stat-label">时长</span><span class="rec-stat-value" id="rec-duration">--</span></div>
+            <div class="rec-stat"><span class="rec-stat-label">平均速度</span><span class="rec-stat-value" id="rec-avg-speed">--</span></div>
+            <div class="rec-stat"><span class="rec-stat-label">最高速度</span><span class="rec-stat-value" id="rec-max-speed">--</span></div>
           </div>
-          <div class="rec-stat">
-            <span class="rec-stat-label">平均速度</span>
-            <span class="rec-stat-value" id="rec-avg-speed">--</span>
-          </div>
-          <div class="rec-stat">
-            <span class="rec-stat-label">最高速度</span>
-            <span class="rec-stat-value" id="rec-max-speed">--</span>
-          </div>
-        </div>
-        <div class="trail-controls">
-          <button id="trail-record-btn" class="btn btn-trail">
-            <span class="trail-dot"></span> 开始记录
-          </button>
-          <button id="trail-pause-btn" class="btn btn-secondary btn-sm" disabled>结束并保存</button>
-          <button id="trail-clear-btn" class="btn btn-secondary btn-sm" disabled>清除</button>
-        </div>
-        <!-- A3: 操作行/省电收进「更多」折叠，默认收起；速度图例按用户要求常驻可见 -->
-        <details class="record-more">
-          <summary>更多操作</summary>
-          <div class="trail-actions">
-            <button id="trail-stats-btn" class="btn-sm" disabled> 统计</button>
-            <button id="trail-smooth-btn" class="btn-sm active"> 平滑</button>
-            <button id="export-report-btn" class="btn-sm" title="导出活动报告图片（含轨迹、速度曲线、统计）"> 报告</button>
+          <div class="trail-controls">
+            <button id="trail-record-btn" class="btn btn-trail" type="button"><span class="trail-dot"></span> 开始记录</button>
+            <button id="trail-pause-btn" class="btn btn-secondary btn-sm" type="button" disabled>结束并保存</button>
+            <button id="trail-clear-btn" class="btn btn-secondary btn-sm" type="button" disabled>清除</button>
           </div>
 
-          <!-- 后台+省电模块 -->
-          <div class="power-section" id="power-section">
-            <span class="power-status" id="power-status">定位间隔: 2s</span>
-            <button id="trail-autopause-btn" class="btn-sm" title="开启后连续静止自动暂停计时，恢复移动自动继续">自动暂停</button>
-            <button id="power-saving-btn" class="btn-sm" title="省电模式">省电</button>
-          </div>
-        </details>
-        <!-- 速度色阶图例：常驻可见，不放进折叠 -->
-        <div class="speed-legend">
-          <div class="speed-legend-row">
-            <span class="speed-legend-item"><i class="legend-walk"></i>0-10 km/h</span>
-            <span class="speed-legend-item"><i class="legend-bike"></i>10-20 km/h</span>
-            <span class="speed-legend-item"><i class="legend-bus"></i>20-60 km/h</span>
-            <span class="speed-legend-item"><i class="legend-car"></i>60-120 km/h</span>
-          </div>
-          <div class="speed-legend-row">
-            <span class="speed-legend-item"><i class="legend-train"></i>120-200 km/h</span>
-            <span class="speed-legend-item"><i class="legend-hsr"></i>200-350 km/h</span>
-            <span class="speed-legend-item"><i class="legend-sct"></i>&gt;350 km/h</span>
-          </div>
-        </div>
-      </div>
-      </div><!-- /card-record -->
+          <details class="record-more">
+            <summary>更多操作</summary>
+            <div class="trail-actions">
+              <button id="trail-stats-btn" class="btn-sm" type="button" disabled>统计</button>
+              <button id="trail-smooth-btn" class="btn-sm active" type="button" title="刚结束的轨迹会做离线平滑">平滑</button>
+              <button id="export-report-btn" class="btn-sm" type="button" title="导出含轨迹、速度曲线与统计的活动报告图片" disabled>报告</button>
+            </div>
+            <div class="power-section" id="power-section">
+              <span class="power-status" id="power-status">定位间隔: 2s</span>
+              <button id="trail-autopause-btn" class="btn-sm" type="button" title="连续静止时自动暂停计时，恢复移动后继续">自动暂停</button>
+              <button id="power-saving-btn" class="btn-sm" type="button" title="延长定位与传感器采样的间隔">省电</button>
+            </div>
+          </details>
 
-      <!-- 速度曲线面板 -->
-      <div id="speed-chart-section" class="speed-chart-section hidden">
-        <div class="speed-chart-header">
-          <span class="speed-chart-title">速度曲线</span>
-          <span class="speed-chart-info" id="speed-chart-info"></span>
-          <button id="speed-chart-toggle" class="speed-chart-toggle" title="展开/收起">
-            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
-          </button>
-        </div>
-        <div class="speed-chart-body" id="speed-chart-body">
-          <canvas id="speed-chart-canvas"></canvas>
-        </div>
-      </div>
-
-      <!-- 海拔剖面面板（记录页，速度曲线下方） -->
-      <div id="elev-profile-section" class="elev-profile-section hidden">
-        <div class="elev-profile-header">
-          <span class="elev-profile-title">海拔剖面</span>
-          <span class="elev-profile-info" id="elev-profile-info"></span>
-          <button id="elev-profile-toggle" class="elev-profile-toggle" title="展开/收起">
-            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
-          </button>
-        </div>
-        <div class="elev-profile-body" id="elev-profile-body">
-          <canvas id="elev-profile-canvas"></canvas>
-        </div>
-      </div>
-
-      </div><!-- /tab-record -->
-
-      <!-- 回放 Tab -->
-      <div id="tab-replay" class="tab-pane" role="tabpanel" aria-labelledby="tab-replay-btn" style="display:none">
-        <div class="replay-empty" id="replay-empty">
-          <div class="replay-empty-icon">
-            <svg viewBox="0 0 24 24" width="48" height="48" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-              <polygon points="5,3 19,12 5,21" fill="currentColor" opacity="0.3"/>
-              <line x1="19" y1="4" x2="19" y2="20"/>
-            </svg>
-          </div>
-          <div class="replay-empty-title">选择轨迹开始回放</div>
-          <div class="replay-empty-desc">点击下方历史轨迹中的播放按钮，<br>或在记录 Tab 中点击回放按钮</div>
-        </div>
-
-        <!-- 回放控制面板（加载轨迹后显示） -->
-        <div id="replay-panel" class="replay-panel hidden">
-          <div class="replay-header">
-            <span class="replay-title" id="replay-title">轨迹回放</span>
-            <span class="replay-time" id="replay-time">00:00 / 00:00</span>
-          </div>
-          <div class="replay-progress">
-            <input type="range" id="replay-slider" class="replay-slider" min="0" max="1000" value="0" step="1">
-          </div>
-          <div class="replay-controls">
-            <button id="replay-play-btn" class="replay-btn play-btn" title="播放/暂停">
-              <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
-                <polygon points="6,4 20,12 6,20" id="replay-play-icon"/>
-              </svg>
-            </button>
-            <button id="replay-stop-btn" class="replay-btn stop-btn" title="停止">
-              <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
-                <rect x="5" y="5" width="14" height="14" rx="2"/>
-              </svg>
-            </button>
-            <button id="replay-follow-btn" class="replay-btn follow-btn" title="跟随轨迹" aria-pressed="true">
-              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <circle cx="12" cy="12" r="3"/>
-                <path d="M12 2v4M12 18v4M2 12h4M18 12h4"/>
-              </svg>
-            </button>
-            <div class="replay-speeds">
-              <button class="speed-btn" data-speed="1">1x</button>
-              <button class="speed-btn" data-speed="2">2x</button>
-              <button class="speed-btn" data-speed="5">5x</button>
-              <button class="speed-btn" data-speed="10">10x</button>
+          <!-- 速度色阶：与地图上的轨迹着色一一对应 -->
+          <div class="speed-legend" aria-label="轨迹速度色阶">
+            <div class="speed-legend-row">
+              <span class="speed-legend-item"><i class="legend-walk"></i>0–10 km/h</span>
+              <span class="speed-legend-item"><i class="legend-bike"></i>10–20</span>
+              <span class="speed-legend-item"><i class="legend-bus"></i>20–60</span>
+              <span class="speed-legend-item"><i class="legend-car"></i>60–120</span>
+            </div>
+            <div class="speed-legend-row">
+              <span class="speed-legend-item"><i class="legend-train"></i>120–200</span>
+              <span class="speed-legend-item"><i class="legend-hsr"></i>200–350</span>
+              <span class="speed-legend-item"><i class="legend-sct"></i>&gt;350</span>
+              <span class="speed-legend-item">单位 km/h</span>
             </div>
           </div>
-          <div class="replay-info" id="replay-info"></div>
         </div>
 
-        <!-- 可回放轨迹列表 -->
-        <div class="panel-card card-replay-list">
-        <div class="replay-trails-section">
-          <div class="replay-trails-header">
-            <span>可回放轨迹</span>
-            <input type="text" class="trail-search-input" id="replay-search" placeholder="搜索…" aria-label="搜索可回放轨迹" />
-            <select class="trail-time-select" id="replay-time-range">
-              <option value="all">全部</option>
-              <option value="today">今天</option>
-              <option value="week">本周</option>
-              <option value="month">本月</option>
-            </select>
-            <select class="trail-sort-select" id="replay-sort" title="排序方式">
-              <option value="time">最新优先</option>
-              <option value="distance">距离</option>
-              <option value="duration">时长</option>
-              <option value="points">点数</option>
-            </select>
-            <button class="header-btn batch-select-all-btn" id="batch-select-all-replay" data-tab="replay" title="全选当前">全选当前</button>
-            <button class="fav-filter-btn" id="replay-fav-filter" title="仅看收藏">
-              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-              <span>仅看收藏</span>
+        <div id="speed-chart-section" class="speed-chart-section hidden">
+          <div class="speed-chart-header">
+            <span class="speed-chart-title">速度曲线</span>
+            <span class="speed-chart-info" id="speed-chart-info"></span>
+            <button id="speed-chart-toggle" class="speed-chart-toggle" type="button" title="展开或收起速度曲线" aria-label="展开或收起速度曲线">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="6 9 12 15 18 9"/></svg>
             </button>
           </div>
-          <div class="trail-list" id="replay-trail-list">
-            <div class="trail-list-empty">暂无历史轨迹</div>
+          <div class="speed-chart-body" id="speed-chart-body"><canvas id="speed-chart-canvas"></canvas></div>
+        </div>
+
+        <div id="elev-profile-section" class="elev-profile-section hidden">
+          <div class="elev-profile-header">
+            <span class="elev-profile-title">海拔剖面</span>
+            <span class="elev-profile-info" id="elev-profile-info"></span>
+            <button id="elev-profile-toggle" class="elev-profile-toggle" type="button" title="展开或收起海拔剖面" aria-label="展开或收起海拔剖面">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="6 9 12 15 18 9"/></svg>
+            </button>
           </div>
+          <div class="elev-profile-body" id="elev-profile-body"><canvas id="elev-profile-canvas"></canvas></div>
         </div>
-        </div><!-- /card-replay-list -->
-      </div>
+      </section>
 
-      <!-- 历史 Tab -->
-      <div id="tab-history" class="tab-pane" style="display:none">
-        <div class="panel-card card-history-list">
-        <div class="trail-list-header">
-          <input type="text" class="trail-search-input" id="history-search" placeholder="搜索名称/日期/距离…" aria-label="搜索历史轨迹" />
-          <select class="trail-time-select" id="history-time-range">
-            <option value="all">全部时间</option>
-            <option value="today">今天</option>
-            <option value="week">本周</option>
-            <option value="month">本月</option>
-          </select>
-          <select class="trail-sort-select" id="history-sort" title="排序方式">
-            <option value="time">最新优先</option>
-            <option value="distance">距离</option>
-            <option value="duration">时长</option>
-            <option value="points">点数</option>
-          </select>
-          <button class="header-btn batch-select-all-btn" id="batch-select-all-history" data-tab="history" title="全选当前">全选当前</button>
-          <button class="fav-filter-btn" id="history-fav-filter" title="仅看收藏">
-            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-            <span>仅看收藏</span>
-          </button>
+      <!-- 总览 -->
+      <section id="tab-overview" class="tab-pane" role="tabpanel" aria-labelledby="tab-overview-btn" style="display:none">
+        <div class="page-intro">
+          <p class="eyebrow">AT A GLANCE</p>
+          <h2>你的足迹</h2>
+          <p>每一次出发，都值得被记住。</p>
         </div>
-        <div class="trail-list" id="trail-list">
-          <div class="trail-list-empty">暂无历史轨迹</div>
-        </div>
-        </div><!-- /card-history-list -->
-      </div>
-
-      <!-- 总览 Tab -->
-      <div id="tab-overview" class="tab-pane" role="tabpanel" aria-labelledby="tab-overview-btn" style="display:none">
         <div class="overview-hero">
           <span class="overview-hero-label" id="ov-hero-label">累计里程</span>
           <div class="overview-hero-value"><span id="ov-total-distance">0</span><span class="overview-hero-unit">km</span></div>
           <div class="overview-loading" id="ov-loading" style="display:none">统计中…</div>
         </div>
         <div class="overview-grid">
-          <div class="overview-stat">
-            <span class="overview-stat-value" id="ov-trail-count">0</span>
-            <span class="overview-stat-label">轨迹条数</span>
-          </div>
-          <div class="overview-stat">
-            <span class="overview-stat-value" id="ov-active-days">0</span>
-            <span class="overview-stat-label">活跃天数</span>
-          </div>
-          <div class="overview-stat">
-            <span class="overview-stat-value" id="ov-total-duration">0</span>
-            <span class="overview-stat-label">总时长</span>
-          </div>
+          <div class="overview-stat"><span class="overview-stat-value" id="ov-trail-count">0</span><span class="overview-stat-label">轨迹条数</span></div>
+          <div class="overview-stat"><span class="overview-stat-value" id="ov-active-days">0</span><span class="overview-stat-label">活跃天数</span></div>
+          <div class="overview-stat"><span class="overview-stat-value" id="ov-total-duration">0</span><span class="overview-stat-label">总时长</span></div>
         </div>
         <div class="overview-subgrid">
-          <div class="overview-substat">
-            <span class="overview-substat-value" id="ov-longest-distance">0</span>
-            <span class="overview-substat-label">最长单条</span>
+          <div class="overview-substat"><span class="overview-substat-label">最长单条</span><span class="overview-substat-value" id="ov-longest-distance">0</span></div>
+          <div class="overview-substat"><span class="overview-substat-label">平均单条</span><span class="overview-substat-value" id="ov-avg-distance">0</span></div>
+        </div>
+      </section>
+
+      <!-- 回放 -->
+      <section id="tab-replay" class="tab-pane" role="tabpanel" aria-labelledby="tab-replay-btn" style="display:none">
+        <div class="replay-empty" id="replay-empty">
+          <div class="replay-empty-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 18c4-1 3-8 7-9s4-4 7-5"/><circle cx="5" cy="18" r="1.7" fill="currentColor"/><circle cx="19" cy="4" r="1.7" fill="currentColor"/></svg>
           </div>
-          <div class="overview-substat">
-            <span class="overview-substat-value" id="ov-avg-distance">0</span>
-            <span class="overview-substat-label">平均单条</span>
+          <div class="replay-empty-title">未在回放的旅途</div>
+          <div class="replay-empty-desc">从下面的记录里选一条，<br>沿着当时的路径再走一遍。</div>
+        </div>
+
+        <div id="replay-panel" class="replay-panel hidden">
+          <div class="replay-header">
+            <span class="replay-title" id="replay-title">轨迹回放</span>
+            <span class="replay-time" id="replay-time">00:00 / 00:00</span>
+          </div>
+          <div class="replay-progress">
+            <input type="range" id="replay-slider" class="replay-slider" min="0" max="1000" value="0" step="1" aria-label="回放进度">
+          </div>
+          <div class="replay-controls">
+            <button id="replay-play-btn" class="replay-btn play-btn" type="button" title="播放或暂停" aria-label="播放或暂停">
+              <svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor"><polygon points="6,4 20,12 6,20" id="replay-play-icon"/></svg>
+            </button>
+            <button id="replay-stop-btn" class="replay-btn stop-btn" type="button" title="停止回放" aria-label="停止回放">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><rect x="5" y="5" width="14" height="14" rx="1.5"/></svg>
+            </button>
+            <button id="replay-follow-btn" class="replay-btn follow-btn" type="button" title="是否让地图跟随回放点" aria-label="跟随回放点的地图视角" aria-pressed="true">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>
+            </button>
+            <div class="replay-speeds" role="group" aria-label="回放速度">
+              <button class="speed-btn" type="button" data-speed="1" title="1 倍速">1×</button>
+              <button class="speed-btn" type="button" data-speed="2" title="2 倍速">2×</button>
+              <button class="speed-btn" type="button" data-speed="5" title="5 倍速">5×</button>
+              <button class="speed-btn" type="button" data-speed="10" title="10 倍速">10×</button>
+            </div>
+          </div>
+          <div class="replay-info" id="replay-info"></div>
+        </div>
+
+        <div class="replay-trails-section">
+          <div class="replay-trails-header">
+            <span>可回放轨迹</span>
+            <label class="search-field">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+              <input type="text" class="trail-search-input" id="replay-search" placeholder="搜索轨迹…" aria-label="搜索可回放轨迹">
+            </label>
+            <select class="trail-time-select" id="replay-time-range" aria-label="回放轨迹的时间范围">
+              <option value="all">全部时间</option><option value="today">今天</option><option value="week">本周</option><option value="month">本月</option>
+            </select>
+            <select class="trail-sort-select" id="replay-sort" title="排序方式" aria-label="回放轨迹排序方式">
+              <option value="time">最新优先</option><option value="distance">按距离</option><option value="duration">按时长</option><option value="points">按点数</option>
+            </select>
+            <button class="header-btn batch-select-all-btn" id="batch-select-all-replay" data-tab="replay" type="button" title="选择当前筛选下的所有回放轨迹">全选当前</button>
+            <button class="fav-filter-btn" id="replay-fav-filter" type="button" title="只看我的收藏">
+              <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.8 5.9 6.4.9-4.7 4.5 1.2 6.4L12 17.6 6.3 20.7l1.2-6.4L2.8 9.8l6.4-.9z"/></svg>
+              仅看收藏
+            </button>
+          </div>
+          <div class="trail-list" id="replay-trail-list"><div class="trail-list-empty">暂无历史轨迹</div></div>
+        </div>
+      </section>
+
+      <!-- 历史 -->
+      <section id="tab-history" class="tab-pane" role="tabpanel" aria-labelledby="tab-history-btn" style="display:none">
+        <div class="page-intro">
+          <p class="eyebrow">JOURNEY LOG</p>
+          <h2>走过的地方</h2>
+        </div>
+        <div class="list-toolbar">
+          <label class="search-field">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+            <input type="text" class="trail-search-input" id="history-search" placeholder="搜索名称、日期或距离…" aria-label="搜索历史轨迹">
+          </label>
+          <div class="filter-row">
+            <select class="trail-time-select" id="history-time-range" aria-label="历史轨迹的时间范围">
+              <option value="all">全部时间</option><option value="today">今天</option><option value="week">本周</option><option value="month">本月</option>
+            </select>
+            <select class="trail-sort-select" id="history-sort" title="排序方式" aria-label="历史轨迹排序方式">
+              <option value="time">最新优先</option><option value="distance">按距离</option><option value="duration">按时长</option><option value="points">按点数</option>
+            </select>
+            <button class="header-btn batch-select-all-btn" id="batch-select-all-history" data-tab="history" type="button" title="选择当前筛选下的所有轨迹">全选当前</button>
+            <button class="fav-filter-btn" id="history-fav-filter" type="button" title="只看我的收藏">
+              <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.8 5.9 6.4.9-4.7 4.5 1.2 6.4L12 17.6 6.3 20.7l1.2-6.4L2.8 9.8l6.4-.9z"/></svg>
+              仅看收藏
+            </button>
           </div>
         </div>
-      </div>
+        <div class="trail-list" id="trail-list"><div class="trail-list-empty">暂无历史轨迹</div></div>
+      </section>
 
-      <!-- 批量操作工具栏（多选时显示） -->
+      <!-- 多选时出现的批量操作条（由 app-list.js 维护） -->
       <div class="batch-toolbar" id="batch-toolbar" role="region" aria-label="批量操作" aria-live="polite">
         <span class="batch-count">未选择</span>
         <div class="batch-actions">
-          <button class="batch-btn batch-export" id="batch-export" disabled>分享合集</button>
-          <button class="batch-btn batch-merge" id="batch-merge" disabled>合并轨迹</button>
-          <button class="batch-btn batch-delete" id="batch-delete" disabled>删除</button>
-          <button class="batch-btn batch-invert" id="batch-invert" disabled>反选</button>
-          <button class="batch-btn batch-clear" id="batch-clear" disabled>取消选择</button>
+          <button class="batch-btn batch-export" id="batch-export" type="button" disabled>分享合集</button>
+          <button class="batch-btn batch-merge" id="batch-merge" type="button" disabled>合并轨迹</button>
+          <button class="batch-btn batch-delete" id="batch-delete" type="button" disabled>删除</button>
+          <button class="batch-btn batch-invert" id="batch-invert" type="button" disabled>反选</button>
+          <button class="batch-btn batch-clear" id="batch-clear" type="button" disabled>取消选择</button>
         </div>
       </div>
     </div>
+  </aside>
+
+  <!-- 外观与配色：三态明暗 × 五套强调色，选择立即生效并持久保存 -->
+  <div id="appearance-overlay" class="appearance-overlay" role="dialog" aria-modal="true" aria-labelledby="appearance-title" hidden>
+    <section class="appearance-sheet">
+      <div class="appearance-header">
+        <div>
+          <p class="eyebrow">APPEARANCE</p>
+          <h2 id="appearance-title">外观与配色</h2>
+          <p>把界面调成你喜欢的样子。</p>
+        </div>
+        <button class="modal-close appearance-close" type="button" aria-label="关闭外观面板" title="关闭">✕</button>
+      </div>
+
+      <div class="appearance-section">
+        <h3>明暗模式</h3>
+        <div class="choice-grid" role="group" aria-label="明暗模式">
+          <button class="choice-card" type="button" data-theme-choice="system" aria-pressed="false">
+            <span class="choice-swatch system" aria-hidden="true"><i></i><i></i></span>
+            <span>跟随系统</span>
+          </button>
+          <button class="choice-card" type="button" data-theme-choice="light" aria-pressed="false">
+            <span class="choice-swatch light" aria-hidden="true"></span>
+            <span>纸面浅色</span>
+          </button>
+          <button class="choice-card" type="button" data-theme-choice="dark" aria-pressed="false">
+            <span class="choice-swatch dark" aria-hidden="true"></span>
+            <span>墨绿深色</span>
+          </button>
+        </div>
+        <p class="appearance-section-hint">浅色是暖白纸张，深色是低亮墨绿；跟随系统时会随设备的明暗模式自动切换。</p>
+      </div>
+
+      <div class="appearance-section">
+        <h3>强调色</h3>
+        <div class="swatches" role="group" aria-label="强调色">
+          <button class="swatch-btn" type="button" data-accent-choice="cyan" aria-pressed="false"><span class="swatch-dot" style="--swatch:#0C6B63"></span><span>松石</span></button>
+          <button class="swatch-btn" type="button" data-accent-choice="green" aria-pressed="false"><span class="swatch-dot" style="--swatch:#49682F"></span><span>苔绿</span></button>
+          <button class="swatch-btn" type="button" data-accent-choice="blue" aria-pressed="false"><span class="swatch-dot" style="--swatch:#2D5B9E"></span><span>靛蓝</span></button>
+          <button class="swatch-btn" type="button" data-accent-choice="purple" aria-pressed="false"><span class="swatch-dot" style="--swatch:#674B8D"></span><span>暮紫</span></button>
+          <button class="swatch-btn" type="button" data-accent-choice="orange" aria-pressed="false"><span class="swatch-dot" style="--swatch:#9C4E24"></span><span>赤陶</span></button>
+        </div>
+        <p class="appearance-section-hint">颜色用于按钮、当前页、数据与图表；地图上的速度色阶保持固定，方便对照。</p>
+      </div>
+
+      <div class="appearance-footer">
+        <span class="appearance-note" id="appearance-summary">选择会自动保存到这台设备。</span>
+        <button class="appearance-done" type="button" data-appearance-done>完成</button>
+      </div>
+    </section>
   </div>
 
-  <!-- Tencent Map API -->
+  <!-- Tencent Map API：必须同步加载（SDK 内部依赖 document.write） -->
   <script charset="utf-8" src="https://map.qq.com/api/js?v=2.exp&key=OB4BZ-D4W3U-B7VVO-4PJWW-6TKDJ-WPB77&libraries=geometry,convertor"></script>
-
-  <!-- Chart.js（速度曲线） -->
+  <!-- Chart.js：速度 / 海拔曲线。无网络时对应图表静默隐藏，记录功能不受影响。 -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js"></script>
 
-  <!-- 应用脚本 -->
-  <script src="js/config.js?t=20261001v3"></script>
-  <script src="js/toast.js?t=20260810v9"></script>
-  <script src="js/storage.js?t=20260810v12"></script>
-  <script src="js/trail.js?t=20260809v12"></script>
-  <script src="js/trail-analysis.js?t=20260810v14"></script>
-  <script src="js/map.js?t=20260810v24"></script>
-  <script src="js/gps-kalman.js?t=20260905v1"></script>
-  <script src="js/gps-window.js?t=20260818v1"></script>
-  <script src="js/trail-denoise.js?t=20260813v1"></script>
-  <script src="js/gps-alt.js?t=20260813v2"></script>
-  <script src="js/gps-imu.js?t=20261001v2"></script>
-  <script src="js/gps-manager.js?t=20261001v3"></script>
-  <script src="js/replay.js?t=20260810v21"></script>
-  <script src="js/app-core.js?t=20261001v2"></script>
-  <script src="js/app-list.js?t=20260810v2"></script>
-  <script src="js/app-overview.js?t=20260830v1"></script>
-  <script src="js/app-replay.js?t=20260810v2"></script>
-  <script src="js/app-export.js?t=20260810v2"></script>
-  <script src="js/app-stats.js?t=20260810v2"></script>
-  <script src="js/app-weather.js?t=20260810v2"></script>
-  <script src="js/app-background.js?t=20260810v2"></script>
-  <script src="js/app-battery.js?t=20260810v2"></script>
-  <script src="js/app-gps-ui.js?t=20260830v13"></script>
+  <!-- 应用脚本：保持以下顺序（全局类按依赖顺序定义；Vite 发布时合并为一个文件）。 -->
+  <script src="./js/config.js"></script>
+  <script src="./js/toast.js"></script>
+  <script src="./js/storage.js"></script>
+  <script src="./js/trail.js"></script>
+  <script src="./js/trail-analysis.js"></script>
+  <script src="./js/map.js"></script>
+  <script src="./js/gps-kalman.js"></script>
+  <script src="./js/gps-window.js"></script>
+  <script src="./js/trail-denoise.js"></script>
+  <script src="./js/gps-alt.js"></script>
+  <script src="./js/gps-imu.js"></script>
+  <script src="./js/gps-manager.js"></script>
+  <script src="./js/replay.js"></script>
+  <script src="./js/app-core.js"></script>
+  <script src="./js/app-list.js"></script>
+  <script src="./js/app-overview.js"></script>
+  <script src="./js/app-replay.js"></script>
+  <script src="./js/app-export.js"></script>
+  <script src="./js/app-stats.js"></script>
+  <script src="./js/app-weather.js"></script>
+  <script src="./js/app-background.js"></script>
+  <script src="./js/app-battery.js"></script>
+  <script src="./js/app-gps-ui.js"></script>
+  <script src="./js/app-ui.js"></script>
 </body>
 </html>

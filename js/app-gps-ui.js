@@ -69,8 +69,8 @@ App.prototype._initSpeedChart = function () {
     data: {
       datasets: [{
         data: [],
-        borderColor: '#4fc3f7',
-        backgroundColor: 'rgba(79,195,247,0.15)',
+        borderColor: '#0C6B63',
+        backgroundColor: 'rgba(12,107,99,0.15)',
         borderWidth: 1.5,
         pointRadius: 0,
         tension: 0.3,
@@ -132,7 +132,7 @@ App.prototype._updateStatusBar = function (force) {
   if (!this._statusEl || !this._gpsLine1) return;
   if (!this.myPosition) {
     if (this._gpsFollowBtn) this._gpsFollowBtn.style.display = 'none';
-    this._gpsLine1.innerHTML = '<span class="gps-dot"></span><span class="gps-offline">⊙ 未定位，点击 GPS 按钮定位</span>';
+    this._gpsLine1.innerHTML = '<span class="gps-dot"></span><span class="gps-offline">未定位，点击定位按钮获取位置</span>';
     if (this._gpsLine2) this._gpsLine2.innerHTML = '';
     if (this._gpsLine3) this._gpsLine3.innerHTML = '';
     return;
