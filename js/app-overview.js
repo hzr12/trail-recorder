@@ -85,7 +85,8 @@
         setText('ov-total-distance', (stats.totalDistance / 1000).toFixed(1));
         setText('ov-trail-count', String(stats.trailCount));
         setText('ov-active-days', String(stats.activeDays));
-        setText('ov-total-duration', _fmtDuration(stats.totalDuration));
+        // totalDuration 为毫秒（aggregate 返回），_fmtDuration 按秒解析，转秒后显示
+        setText('ov-total-duration', _fmtDuration(stats.totalDuration / 1000));
         setText('ov-longest-distance', (stats.longestDistance / 1000).toFixed(1) + ' km');
         setText('ov-avg-distance', (stats.avgDistance / 1000).toFixed(1) + ' km');
         // 空态友好文案（阶段5）：无轨迹时不显示空白难看的 0

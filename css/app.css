@@ -286,7 +286,7 @@ input, textarea, [contenteditable="true"] { user-select: text; }
 
 /* ---------- 历史 / 收藏 / 多选 ---------- */
 .list-toolbar { display: flex; flex-direction: column; gap: 8px; margin-bottom: 6px; }
-.search-field { position: relative; display: flex; align-items: center; min-width: 0; }
+.search-field { position: relative; display: flex; align-items: center; flex: 1 1 100%; min-width: 0; }
 .search-field > svg { position: absolute; left: 11px; color: var(--muted); pointer-events: none; }
 .search-field .trail-search-input { padding-left: 34px; }
 .trail-search-input {
@@ -489,7 +489,7 @@ input, textarea, [contenteditable="true"] { user-select: text; }
   .trail-item-actions { gap: 0; }
   .trail-item-btn { width: 31px; }
   .favorite-btn { width: 29px; }
-  .replay-trails-header .trail-search-input { flex-basis: 100%; }
+  .replay-trails-header .search-field { flex-basis: 100%; }
   .replay-trails-header .trail-time-select, .replay-trails-header .trail-sort-select { flex: 1 1 80px; }
   .theme-toggle { min-height: 44px; }
   #tab-overview .overview-grid { grid-template-columns: repeat(3, 1fr); }
