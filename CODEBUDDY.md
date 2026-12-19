@@ -48,8 +48,8 @@
 ### 布局与主题
 
 - 页面为**单 HTML + 底部可折叠面板**：地图全屏 + 底部 `#bottomPanel`（GPS 状态条、Tab 切换、面板 body）。
-- 样式拆 9 个 CSS（`theme.css` 设计令牌变量、`base/panel/gps/trail/toast-modal/map/responsive/fonts`）。**主题通过 `:root[data-theme]` 变量切换**，`theme.css` 定义 dark/light 两套令牌。
-- 移动端优先：`MOBILE_BREAKPOINT = 480` 断点，`responsive.css` 控制面板折叠。
+- 样式拆 3 个 CSS（`theme.css` 设计令牌 + `fonts.css` 字体 + `app.css` 扁平界面）。**主题通过 `:root[data-theme]` 变量切换**，`theme.css` 定义 dark/light 两套令牌与 5 组强调色。
+- 移动端优先：`app.css` 内含 480/360 断点与桌面右侧抽屉。
 
 ### 关键约定与注意事项
 

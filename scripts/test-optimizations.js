@@ -352,12 +352,9 @@ const testCode = `
   eq('cls 与 grade 一致(优)', gpsHealthLabel(90).cls, 'good');
   eq('cls 与 grade 一致(差)', gpsHealthLabel(10).cls, 'bad');
 
-  console.log('=== 18. 响应式：总览/主题按钮窄屏规则 (阶段4) ===');
-  const respCss = __readResponsiveCss();
-  check('响应式含总览窄屏网格规则', respCss.indexOf('#tab-overview .overview-grid') >= 0);
+  console.log('=== 18. 扁平样式：总览/外观窄屏规则 ===');
   const themeCss = __readThemeCss();
   check('主题按钮窄屏触摸区(≥44px)', themeCss.indexOf('.theme-toggle') >= 0 && themeCss.indexOf('max-width: 480px') >= 0);
-  check('响应式含 360 超小屏适配', respCss.indexOf('max-width: 360px') >= 0);
   const appCss = __readAppCss();
   check('扁平样式表含总览窄屏网格规则', appCss.indexOf('#tab-overview .overview-grid') >= 0);
   check('扁平样式表含 360 超小屏适配', appCss.indexOf('max-width: 360px') >= 0);
@@ -483,9 +480,8 @@ const testCode = `
 sandbox.__readAppCore = () => fs.readFileSync(path.join(JS_DIR, 'app-core.js'), 'utf8');
 sandbox.__readConfig = () => fs.readFileSync(path.join(JS_DIR, 'config.js'), 'utf8');
 sandbox.__readGpsManager = () => fs.readFileSync(path.join(JS_DIR, 'gps-manager.js'), 'utf8');
-sandbox.__readResponsiveCss = () => fs.readFileSync(path.join(ROOT, 'css', 'responsive.css'), 'utf8');
-sandbox.__readThemeCss = () => fs.readFileSync(path.join(ROOT, 'css', 'theme.css'), 'utf8');
 sandbox.__readAppCss = () => fs.readFileSync(path.join(ROOT, 'css', 'app.css'), 'utf8');
+sandbox.__readThemeCss = () => fs.readFileSync(path.join(ROOT, 'css', 'theme.css'), 'utf8');
 sandbox.captured = captured;
 
 try {

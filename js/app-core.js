@@ -107,8 +107,6 @@ class App {
     this._batteryChargingHandler = null;
     this._batteryTimeHandler = null;
     this._lowBatteryNotified = false;
-    this._panelMediaQuery = null;
-    this._panelMediaqueryChange = null;
     this._lastCalcPos = null;
     this._lastCalcTime = null;
     this._lastAccuracy = null;
@@ -197,14 +195,6 @@ class App {
     if (this._panelCollapsed) {
       this._bottomPanel.classList.add('collapsed');
     }
-    this._panelMediaQuery = window.matchMedia(`(max-width: ${CONFIG.MOBILE_BREAKPOINT}px)`);
-    this._panelMediaqueryChange = (e) => {
-      // 用户手动切换过面板状态后，不再被断点变化强制覆盖
-      if (this._panelUserToggled) return;
-      // 新界面：断点变化只重对齐 Tab 滑块，不再强制折叠
-      this._syncTabSlider(this._currentTab);
-    };
-    this._panelMediaQuery.addEventListener('change', this._panelMediaqueryChange);
 
     this._restoreTheme();
     this._restoreAccent();
@@ -214,7 +204,7 @@ class App {
     this._updateTrailUI();
     this._syncTabSlider('record');
 
-    // C3: 旋屏 / 窗口尺寸变化后重算 Tab 滑块位置（offsetLeft/Width 在断点切换或折叠态下会失效）
+    // 旋屏 / 窗口尺寸变化后重算 Tab 滑块位置
     this._syncTabSliderOnResize = () => this._syncTabSlider(this._currentTab);
     window.addEventListener('resize', this._syncTabSliderOnResize);
     window.addEventListener('orientationchange', () => {
@@ -406,12 +396,7 @@ class App {
     });
 
     document.getElementById('theme-btn').addEventListener('click', () => {
-      // 新界面：外观按钮打开「外观与配色」面板（app-ui.js）
-      if (typeof this._openAppearance === 'function') {
-        this._openAppearance();
-      } else {
-        this._toggleTheme();
-      }
+      this._openAppearance();
     });
 
     // Tab 切换
@@ -1423,10 +1408,9 @@ class App {
     }
     if (changed && (!opts || opts.refresh !== false)) this._refreshThemeDependent();
     this._updateChartTheme();
-    this._updateThemeBtn();
   }
 
-  /** 主题变化后需重绘的部分（从原 _toggleTheme 抽出，供 _applyTheme 复用） */
+  /** 主题变化后需重绘的部分（供 _applyTheme 复用） */
   _refreshThemeDependent() {
     if (this._isReplaying && this._replayPlayer) {
       // 回放中切主题：只刷新 TrailPlayer 的 zIndex 100/101（已播+未播预览）色板。
@@ -1451,20 +1435,6 @@ class App {
     if (positions && positions.length >= 2) {
       this.mapManager.refreshTrailColors(positions);
     }
-  }
-
-  /** 主题偏好三态循环：系统 → 浅色 → 深色 → 系统 */
-  _toggleTheme() {
-    const order = ['system', 'light', 'dark'];
-    const idx = order.indexOf(this._themePref);
-    this._themePref = order[(idx < 0 ? 0 : idx + 1) % order.length];
-    try {
-      localStorage.setItem('trailcraft_theme', this._themePref);
-    } catch (e) {}
-    this._applyTheme();
-    Toast.show(this._themePref === 'system'
-      ? ' 已跟随系统主题'
-      : (this._themePref === 'light' ? ' 已切换为浅色主题' : ' 已切换为深色主题'));
   }
 
   _updateChartTheme() {
@@ -1510,34 +1480,6 @@ class App {
       if (scales?.y?.title) scales.y.title.color = textColor;
       if (scales?.y?.grid) scales.y.grid.color = gridColor;
       this._elevChart.update('none');
-    }
-  }
-
-  /** 按偏好（而非实际主题）渲染图标：跟随系统用半填充圆，与手动的太阳/月亮区分 */
-  _updateThemeBtn() {
-    const btn = document.getElementById('theme-btn');
-    if (!btn) return;
-    // 新界面：外观按钮自带静态图标与文案，不再整体替换 innerHTML
-    if (btn.querySelector && btn.querySelector('.appearance-trigger-icon')) {
-      btn.title = '外观与配色';
-      return;
-    }
-    const SVG = (body) =>
-      '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" ' +
-      'stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + body + '</svg>';
-    // 半填充圆：左半实心表示"一半明一半暗" → 跟随系统
-    const ICON_SYSTEM = SVG('<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor" stroke="none"/>');
-    const ICON_LIGHT = SVG('<circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/>');
-    const ICON_DARK = SVG('<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>');
-    if (this._themePref === 'light') {
-      btn.innerHTML = ICON_LIGHT;
-      btn.title = '主题：浅色（点击切换）';
-    } else if (this._themePref === 'dark') {
-      btn.innerHTML = ICON_DARK;
-      btn.title = '主题：深色（点击切换）';
-    } else {
-      btn.innerHTML = ICON_SYSTEM;
-      btn.title = '主题：跟随系统（点击切换）';
     }
   }
 
@@ -1668,10 +1610,6 @@ class App {
     this.gpsManager.destroy();
     this._destroySpeedChart();
     this._cleanupBattery();
-    if (this._panelMediaQuery && this._panelMediaqueryChange) {
-      this._panelMediaQuery.removeEventListener('change', this._panelMediaqueryChange);
-      this._panelMediaqueryChange = null;
-    }
     this.mapManager.destroy();
   }
 }

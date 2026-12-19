@@ -358,7 +358,6 @@ const CONFIG = {
   DEBUG: false,
 
   // ----- UI -----
-  MOBILE_BREAKPOINT: 480,
   DEFAULT_TOAST_DURATION: 3000,
   TOAST_FADE_MS: 300,
 };

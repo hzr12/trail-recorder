@@ -88,36 +88,11 @@ App.prototype._setAccentChoice = function (accent) {
   if (!['cyan', 'green', 'blue', 'purple', 'orange'].includes(accent)) accent = 'cyan';
   document.documentElement.setAttribute('data-accent', accent);
   try { localStorage.setItem('trailcraft_accent', accent); } catch (e) {}
-  this._applyAccentToCharts();
+  // 图表配色已在 _updateChartTheme 中跟随 --accent-1，这里只刷新一次
+  this._updateChartTheme();
   this._syncAppearanceUI();
   const name = { cyan: '松石', green: '苔绿', blue: '靛蓝', purple: '暮紫', orange: '赤陶' }[accent] || '松石';
   Toast.show(`已切换为「${name}」强调色`);
-};
-
-/** 强调色变化时同步 Chart.js 的速度 / 海拔曲线（CSS 变量 → 图表色） */
-App.prototype._applyAccentToCharts = function () {
-  let accent = '';
-  try {
-    accent = getComputedStyle(document.documentElement).getPropertyValue('--accent-1').trim();
-  } catch (e) {}
-  if (!accent) return;
-  const tint = accent + '26'; // 15% 透明度底纹
-  if (this._speedChart) {
-    const ds = this._speedChart.data.datasets[0];
-    if (ds) {
-      ds.borderColor = accent;
-      ds.backgroundColor = tint;
-      this._speedChart.update('none');
-    }
-  }
-  if (this._elevChart) {
-    const ds = this._elevChart.data.datasets[0];
-    if (ds) {
-      ds.borderColor = accent;
-      ds.backgroundColor = tint;
-      this._elevChart.update('none');
-    }
-  }
 };
 
 App.prototype._openAppearance = function () {
