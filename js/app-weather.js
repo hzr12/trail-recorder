@@ -9,13 +9,14 @@
  */
 
 // 天气描述 → 类型分类（用于天气胶囊动态上色）
-// 优先级：晴 > 雪/冰雹 > 雨 > 云/阴/雾
+// 优先级：晴 > 雪/冰雹 > 雨 > 云/阴/雾；同时匹配中文与英文（wttr.in 实测返回英文描述）
 App._weatherCat = function (desc) {
   if (!desc) return 'unknown';
-  if (/晴/.test(desc)) return 'clear';
-  if (/雪|冰雹/.test(desc)) return 'snow';
-  if (/雨|阵雨/.test(desc)) return 'rain';
-  if (/云|阴|雾|霰/.test(desc)) return 'cloudy';
+  const d = String(desc);
+  if (/晴|clear|sunny|sun/.test(d)) return 'clear';
+  if (/雪|冰雹|snow|sleet|ice|hail/.test(d)) return 'snow';
+  if (/雨|阵雨|rain|drizzle|shower/.test(d)) return 'rain';
+  if (/云|阴|雾|霰|cloud|overcast|fog|mist|haze|smoke/.test(d)) return 'cloudy';
   return 'unknown';
 };
 
@@ -46,9 +47,9 @@ App.prototype._fetchWeather = function () {
   const pos = this.myPosition;
   const lat = pos?.lat ?? 39.9;
   const lng = pos?.lng ?? 116.4;
-  // 主源 Open-Meteo，失败自动降级 wttr.in
-  this._fetchWeatherOpenMeteo(lat, lng)
-    .catch(() => this._fetchWeatherWttrIn(lat, lng).catch(() => {}));
+  // 主力源 wttr.in（中文描述 + 日出日落 + 湿度风力），失败降级 Open-Meteo
+  this._fetchWeatherWttrIn(lat, lng)
+    .catch(() => this._fetchWeatherOpenMeteo(lat, lng).catch(() => {}));
 };
 
 App.prototype._fetchWeatherOpenMeteo = function (lat, lng) {
@@ -92,6 +93,20 @@ App.prototype._fetchWeatherOpenMeteo = function (lat, lng) {
  * 返回结构：current_condition[0]（temp_C/FeelsLikeC/humidity/windspeedKmph/weatherDesc[0].value/localObsDateTime）
  * 与 weather[0].astronomy[0]（sunrise/sunset）。lang=zh 使 weatherDesc 直接返回中文。
  */
+// 英文天气描述 → 中文（wttr.in 实测 lang=zh 对 weatherDesc 无效，仍返回英文）
+App._weatherDescZh = function (desc) {
+  if (!desc) return '';
+  const map = {
+    sunny: '晴', clear: '晴', 'partly cloudy': '多云', cloudy: '多云', overcast: '阴',
+    fog: '雾', mist: '薄雾', haze: '霾', smoke: '烟霾',
+    rain: '雨', 'light rain': '小雨', 'heavy rain': '大雨', drizzle: '毛毛雨',
+    showers: '阵雨', thunderstorm: '雷阵雨',
+    snow: '雪', 'light snow': '小雪', 'heavy snow': '大雪', sleet: '雨夹雪', ice: '冰'
+  };
+  const key = String(desc).toLowerCase().trim();
+  return map[key] || map[Object.keys(map).find((k) => key.includes(k))] || '';
+};
+
 App.prototype._fetchWeatherWttrIn = function (lat, lng) {
   const url = `https://wttr.in/${lat.toFixed(4)},${lng.toFixed(4)}?format=j1&lang=zh&timezone=auto`;
   return fetch(url, { signal: AbortSignal.timeout(6000) })
@@ -102,7 +117,8 @@ App.prototype._fetchWeatherWttrIn = function (lat, lng) {
       const temp = cc.temp_C;
       const feelsLike = cc.FeelsLikeC;
       const humidity = cc.humidity;
-      const desc = cc.weatherDesc?.[0]?.value || '';
+      const rawDesc = cc.weatherDesc?.[0]?.value || '';
+      const desc = App._weatherDescZh(rawDesc) || rawDesc;
       const feelsText = feelsLike != null ? ` 体感${Math.round(feelsLike)}°` : '';
       const humidityText = humidity != null ? ` 湿度${humidity}%` : '';
       let sunText = '';
