@@ -73,7 +73,42 @@ App.prototype._startReplay = function (positions, trailName, signalLoss) {
 
   this._updateReplayUI();
 
+  this._drawReplayProfiles(positions);
+
   Toast.show(' 开始轨迹回放');
+};
+
+/**
+ * 回放面板迷你速度/海拔曲线（Canvas 手绘，速度按图例染色）。
+ * 仅在开始回放时画一次（轨迹数据固定，不随播放进度变化）。
+ */
+App.prototype._drawReplayProfiles = function (positions) {
+  if (!this.mapManager || !Array.isArray(positions) || positions.length < 2) return;
+  const isLight = document.documentElement.getAttribute('data-theme') !== 'dark';
+  const draw = (canvasId, data, type, title) => {
+    const canvas = document.getElementById(canvasId);
+    if (!canvas) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const W = canvas.clientWidth || 340;
+    const H = canvas.clientHeight || 110;
+    canvas.width = W * dpr;
+    canvas.height = H * dpr;
+    const ctx = canvas.getContext('2d');
+    ctx.scale(dpr, dpr);
+    if (!data || data.length < 2) {
+      ctx.fillStyle = isLight ? 'rgba(29,42,36,0.35)' : 'rgba(255,255,255,0.35)';
+      ctx.font = '11px "HarmonyOS Sans", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('无数据', W / 2, H / 2);
+      return;
+    }
+    this.mapManager.drawMiniProfile(ctx, {
+      x: 0, y: 0, w: W, h: H, title, data, type, isLight
+    });
+  };
+  draw('replay-speed-canvas', this.mapManager.buildSpeedProfileData(positions), 'speed', '速度');
+  draw('replay-elev-canvas', this.mapManager.buildElevProfileData(positions), 'elev', '海拔');
 };
 
 App.prototype._stopReplay = function () {

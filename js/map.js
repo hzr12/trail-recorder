@@ -1471,7 +1471,8 @@ class MapManager {
     ctx.scale(S, S);
 
     const isLight = document.documentElement.getAttribute('data-theme') === 'light';
-    const bg = o.background || (isLight ? '#f3f5f9' : '#0d1117');
+    // 扁平纸面风格：暖白底（无论主题，分享卡固定浅色纸面）+ 墨色文字 + 松石强调
+    const bg = o.background || '#F4F1E8';
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, W, H);
 
@@ -1493,7 +1494,7 @@ class MapManager {
     const worldH = Math.max(1e-9, maxY - minY);
     const padX = o.padX || 56;
     const padTop = o.padTop || 130;
-    const padBottom = o.padBottom || 320;
+    const padBottom = o.padBottom || 500; // 统计 + 速度/海拔剖面区
     // 轨迹范围四周扩展缓冲比例：起/终点标记（半径 9×DPR）不会贴在绘制区边缘
     const bufferRatio = (o.bufferRatio != null && o.bufferRatio > 0) ? o.bufferRatio : 0.18;
     const extX = worldW * bufferRatio;
@@ -1528,16 +1529,16 @@ class MapManager {
       }
     }
 
-    // 顶部渐变遮罩：压暗地图、衬托标题
+    // 顶部纸面遮罩：轻压暗地图、衬托标题（扁平：不透明度低）
     const headerGrad = ctx.createLinearGradient(0, 0, 0, padTop);
-    headerGrad.addColorStop(0, isLight ? 'rgba(243,245,249,0.96)' : 'rgba(13,17,23,0.94)');
-    headerGrad.addColorStop(1, isLight ? 'rgba(243,245,249,0.30)' : 'rgba(13,17,23,0.25)');
+    headerGrad.addColorStop(0, 'rgba(244,241,232,0.97)');
+    headerGrad.addColorStop(1, 'rgba(244,241,232,0.35)');
     ctx.fillStyle = headerGrad;
     ctx.fillRect(0, 0, W, padTop);
 
-    // 标题
+    // 标题（墨色）
     const title = this._truncateText(ctx, o.title || trail.name || '途刻轨迹', W - 2 * padX);
-    ctx.fillStyle = isLight ? '#14181f' : '#ffffff';
+    ctx.fillStyle = '#1D2A24';
     ctx.font = `700 32px "HarmonyOS Sans", "PingFang SC", sans-serif`;
     ctx.textBaseline = 'middle';
     ctx.fillText(title, padX, 52);
@@ -1565,7 +1566,7 @@ class MapManager {
     // 副标题（日期）
     const subtitle = o.subtitle || this._fmtShareDate(trail.createdAt);
     if (subtitle) {
-      ctx.fillStyle = isLight ? 'rgba(20,24,31,0.55)' : 'rgba(255,255,255,0.55)';
+      ctx.fillStyle = 'rgba(29,42,36,0.55)';
       ctx.font = `18px "HarmonyOS Sans", "PingFang SC", sans-serif`;
       ctx.fillText(subtitle, padX, 94);
     }
@@ -1615,7 +1616,7 @@ class MapManager {
       ctx.beginPath();
       ctx.arc(legendX + dotR, legendY, dotR, 0, Math.PI * 2);
       ctx.fill();
-      ctx.fillStyle = isLight ? 'rgba(20,24,31,0.7)' : 'rgba(255,255,255,0.7)';
+      ctx.fillStyle = 'rgba(29,42,36,0.7)';
       ctx.font = `15px "HarmonyOS Sans", "PingFang SC", sans-serif`;
       ctx.textBaseline = 'middle';
       ctx.fillText(label, legendX + dotR * 2 + 6, legendY);
@@ -1647,12 +1648,18 @@ class MapManager {
       return { distance, duration, points: positions.length, maxSpeed, avgSpeed };
     })();
 
-    const panelY = H - 280;
-    const panelH = 200;
-    ctx.fillStyle = isLight ? 'rgba(255,255,255,0.92)' : 'rgba(22,27,34,0.92)';
+    // 扁平纸面统计面板（白色圆角卡 + 细边）
+    const panelY = H - 470;
+    const panelH = 140;
+    ctx.fillStyle = '#FFFFFF';
     ctx.beginPath();
-    ctx.roundRect(32, panelY - 26, W - 64, panelH, 24);
+    ctx.roundRect(32, panelY, W - 64, panelH, 20);
     ctx.fill();
+    ctx.strokeStyle = 'rgba(29,42,36,0.08)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.roundRect(32, panelY, W - 64, panelH, 20);
+    ctx.stroke();
 
     // 距离（大字）+ 时长/均速/最高速/爬升（不含点数）
     const fmtSpeed = (v) => (v > 0 ? (v * 3.6).toFixed(1) + ' km/h' : '--');
@@ -1666,25 +1673,43 @@ class MapManager {
     const colW = (W - 64) / statCols.length;
     statCols.forEach((col, i) => {
       const cx = 32 + colW * i + colW / 2;
-      const top = panelY + 24;
+      const top = panelY + 26;
       ctx.textAlign = 'center';
-      ctx.fillStyle = isLight ? 'rgba(20,24,31,0.5)' : 'rgba(255,255,255,0.5)';
+      ctx.fillStyle = 'rgba(29,42,36,0.5)';
       ctx.font = `15px "HarmonyOS Sans", "PingFang SC", sans-serif`;
       ctx.fillText(col.label, cx, top);
-      ctx.fillStyle = isLight ? '#14181f' : '#ffffff';
+      ctx.fillStyle = '#1D2A24';
       ctx.font = col.big ? `700 26px "HarmonyOS Sans", sans-serif` : `700 22px "HarmonyOS Sans", sans-serif`;
       ctx.fillText(col.value, cx, top + 44);
       ctx.textAlign = 'left';
     });
 
-    // 品牌水印 + 底图免责注记
-    // 面板底部 = H - 26，把水印/注记放在面板下方（H-12 / H-32），避免与统计数值挤在同一矩形内
+    // 速度剖面 + 海拔剖面（复用 drawMiniProfile；速度按图例染色）
+    const profileY = panelY + panelH + 12;
+    const profileH = 135;
+    const profileW = W - 64;
+    const speedData = this.buildSpeedProfileData(positions);
+    const elevData = this.buildElevProfileData(positions);
+    if (speedData.length >= 2) {
+      this.drawMiniProfile(ctx, {
+        x: 32, y: profileY, w: profileW, h: profileH,
+        title: '速度', data: speedData, type: 'speed', isLight: true
+      });
+    }
+    if (elevData.length >= 2) {
+      this.drawMiniProfile(ctx, {
+        x: 32, y: profileY + profileH + 12, w: profileW, h: profileH,
+        title: '海拔', data: elevData, type: 'elev', isLight: true
+      });
+    }
+
+    // 品牌水印 + 底图免责注记（墨色）
     const watermarkY = H - 12;
     ctx.textAlign = 'right';
-    ctx.fillStyle = isLight ? 'rgba(20,24,31,0.35)' : 'rgba(255,255,255,0.30)';
+    ctx.fillStyle = 'rgba(29,42,36,0.35)';
     ctx.font = `17px "HarmonyOS Sans", "PingFang SC", sans-serif`;
     ctx.fillText('途刻 TraceCraft', W - 40, watermarkY);
-    ctx.fillStyle = isLight ? 'rgba(20,24,31,0.28)' : 'rgba(255,255,255,0.24)';
+    ctx.fillStyle = 'rgba(29,42,36,0.28)';
     ctx.font = `13px "HarmonyOS Sans", "PingFang SC", sans-serif`;
     ctx.fillText('注：底图较老，仅供参考使用', W - 40, watermarkY - 20);
     ctx.textAlign = 'left';
@@ -1694,6 +1719,135 @@ class MapManager {
     } catch (e) {
       Logger.warn('[MapManager] 分享卡片导出失败:', e.message);
       return null;
+    }
+  }
+
+  /**
+   * 构建速度剖面数据：累计距离 → 速度（m/s）。与 app-export 的 _buildSpeedProfileData 同构。
+   * @param {Array} positions 轨迹点（含 speed）
+   * @returns {Array<{x,y}>} x=累计距离(m)，y=速度(m/s)
+   */
+  buildSpeedProfileData(positions) {
+    if (!Array.isArray(positions) || positions.length < 2) return [];
+    let cumDist = 0;
+    let prev = null;
+    const data = [];
+    for (const p of positions) {
+      if (p == null || p.lat == null || p.lng == null) continue;
+      if (prev) cumDist += calcDistance({ lat: prev.lat, lng: prev.lng }, { lat: p.lat, lng: p.lng });
+      prev = { lat: p.lat, lng: p.lng };
+      if (p.speed != null && Number.isFinite(p.speed)) {
+        data.push({ x: cumDist, y: p.speed });
+      }
+    }
+    return data;
+  }
+
+  /**
+   * 构建海拔剖面数据：累计距离 → 海拔。与 app-export 的 _buildElevProfileData 同构。
+   * @param {Array} positions 轨迹点（含 altitude）
+   * @returns {Array<{x,y}>} x=累计距离(m)，y=海拔(m)
+   */
+  buildElevProfileData(positions) {
+    if (!Array.isArray(positions) || positions.length < 2) return [];
+    let cumDist = 0;
+    let prev = null;
+    const data = [];
+    for (const p of positions) {
+      if (p == null || p.lat == null || p.lng == null) continue;
+      if (prev) cumDist += calcDistance({ lat: prev.lat, lng: prev.lng }, { lat: p.lat, lng: p.lng });
+      prev = { lat: p.lat, lng: p.lng };
+      if (p.altitude != null && Number.isFinite(p.altitude)) {
+        data.push({ x: cumDist, y: p.altitude });
+      }
+    }
+    return data;
+  }
+
+  /**
+   * 手绘迷你剖面图（速度/海拔共用）：白色卡片 + 网格 + 折线。
+   * 速度剖面按图例染色（每段按其速度等级颜色，与地图轨迹一致）。
+   * @param {CanvasRenderingContext2D} ctx
+   * @param {Object} o {x,y,w,h,title,data,type:'speed'|'elev',isLight}
+   */
+  drawMiniProfile(ctx, o) {
+    const { x, y, w, h, title, data, type, isLight } = o;
+    // 卡片底
+    ctx.fillStyle = isLight ? '#ffffff' : '#1B2520';
+    ctx.beginPath();
+    ctx.roundRect(x, y, w, h, 12);
+    ctx.fill();
+    // 标题
+    ctx.fillStyle = isLight ? 'rgba(20,24,31,0.55)' : 'rgba(255,255,255,0.6)';
+    ctx.font = `700 15px "HarmonyOS Sans", "PingFang SC", sans-serif`;
+    ctx.textBaseline = 'middle';
+    ctx.fillText(title, x + 14, y + 20);
+
+    if (!data || data.length < 2) {
+      ctx.fillStyle = isLight ? 'rgba(20,24,31,0.35)' : 'rgba(255,255,255,0.35)';
+      ctx.font = `12px "HarmonyOS Sans", "PingFang SC", sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.fillText('无数据', x + w / 2, y + h / 2);
+      ctx.textAlign = 'left';
+      return;
+    }
+
+    let minV = Infinity, maxV = -Infinity, maxDist = 0;
+    for (const d of data) {
+      if (d.y < minV) minV = d.y;
+      if (d.y > maxV) maxV = d.y;
+      if (d.x > maxDist) maxDist = d.x;
+    }
+    if (type === 'speed') { minV = Math.min(0, minV); if (minV === maxV) { minV -= 1; maxV += 1; } }
+    else if (minV === maxV) { minV -= 5; maxV += 5; }
+    const pad = (maxV - minV) * 0.15;
+    minV -= pad; maxV += pad;
+
+    const plotX = x + 40;
+    const plotY = y + 34;
+    const plotW = w - 56;
+    const plotH = h - 56;
+    const toX2 = (v) => plotX + (maxDist > 0 ? (v / maxDist) * plotW : plotW / 2);
+    const toY2 = (v) => plotY + ((maxV - v) / (maxV - minV)) * plotH;
+
+    // 网格横线 + 刻度
+    ctx.strokeStyle = isLight ? 'rgba(0,0,0,0.08)' : 'rgba(255,255,255,0.10)';
+    ctx.lineWidth = 1;
+    ctx.fillStyle = isLight ? 'rgba(0,0,0,0.45)' : 'rgba(255,255,255,0.45)';
+    ctx.font = `9px "HarmonyOS Sans", "PingFang SC", sans-serif`;
+    ctx.textAlign = 'right';
+    for (let g = 0; g <= 3; g++) {
+      const gy = plotY + (g / 3) * plotH;
+      ctx.beginPath(); ctx.moveTo(plotX, gy); ctx.lineTo(plotX + plotW, gy); ctx.stroke();
+      const val = maxV - (g / 3) * (maxV - minV);
+      ctx.fillText(type === 'speed' ? Math.round(val * 3.6) + '' : Math.round(val) + '', plotX - 5, gy + 3);
+    }
+    ctx.textAlign = 'left';
+
+    // 折线：速度按图例染色，海拔用强调绿
+    if (type === 'speed') {
+      const colorMap = this._speedColorMap;
+      const loss = this._hexToRgb(CONFIG.SIGNAL_LOSS_GREY);
+      let prevPt = null;
+      for (let i = 0; i < data.length; i++) {
+        const p = data[i];
+        const pt = { x: toX2(p.x), y: toY2(p.y) };
+        if (prevPt) {
+          const key = this._speedColorKey(p.y);
+          const c = colorMap[key] || loss;
+          ctx.strokeStyle = `rgba(${c.r},${c.g},${c.b},${c.a || 0.9})`;
+          ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.moveTo(prevPt.x, prevPt.y); ctx.lineTo(pt.x, pt.y); ctx.stroke();
+        }
+        prevPt = pt;
+      }
+    } else {
+      ctx.beginPath();
+      ctx.moveTo(toX2(data[0].x), toY2(data[0].y));
+      for (let i = 1; i < data.length; i++) ctx.lineTo(toX2(data[i].x), toY2(data[i].y));
+      ctx.strokeStyle = isLight ? '#16a34a' : '#4ade80';
+      ctx.lineWidth = 2;
+      ctx.stroke();
     }
   }
 
