@@ -3,10 +3,13 @@ Generate all Android launcher icon resources for the 途刻 app.
 Run this after `cap add android` to replace default icons with custom ones.
 
 Usage: python scripts/generate_android_icons.py [android_res_dir]
+
+图形几何来自 scripts/icon_art.py（与 favicon.svg、PWA 图标同源）：
+松石绿底 + 米白 S 形轨迹 + 琥珀终点环，纯平色、无渐变。
 """
 import os
 import sys
-import math
+
 from PIL import Image, ImageDraw
 
 # If no path given, detect it
@@ -16,6 +19,9 @@ else:
     script_dir = os.path.dirname(os.path.abspath(__file__))
     project_root = os.path.dirname(script_dir)
     RES_DIR = os.path.join(project_root, 'native', 'android', 'app', 'src', 'main', 'res')
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import icon_art  # noqa: E402
 
 # ---------- 尺寸表 ----------
 LAUNCHER_SIZES = {
@@ -34,81 +40,12 @@ FOREGROUND_SIZES = {
     'mipmap-xxxhdpi': 432,
 }
 
-# ---------- 颜色 ----------
-# 与新 favicon.svg 一致：松石底 + 米白轨迹 + 琥珀终点
-BG_COLOR = (12, 107, 99)      # #0C6B63 松石底
-START_COLOR = (244, 241, 232) # #F4F1E8 米白轨迹
-END_COLOR = (239, 183, 95)   # #EFB75F 琥珀终点
-MIDDLE_COLOR = (244, 241, 232) # #F4F1E8 米白轨迹
-WHITE = (255, 255, 255)
-TRANSPARENT = (0, 0, 0, 0)
-
 
 def _draw_trail_icon(img_size, transparent_bg=False):
-    """
-    绘制轨迹图标。设计空间为 108x108，按比例缩放到目标尺寸。
-    """
-    img = Image.new('RGBA', (img_size, img_size),
-                    TRANSPARENT if transparent_bg else BG_COLOR)
-    draw = ImageDraw.Draw(img)
-    scale = img_size / 108.0
-
-    def s(v):
-        return v * scale
-
-    def circle(cx, cy, r, fill):
-        draw.ellipse([cx - r, cy - r, cx + r, cy + r], fill=fill)
-
-    def ring(cx, cy, r, outline, width):
-        draw.ellipse([cx - r, cy - r, cx + r, cy + r],
-                    outline=outline, width=width)
-
-    # 起点
-    sx, sy = s(30), s(72)
-    circle(sx, sy, s(6), START_COLOR)
-    ring(sx, sy, s(10), START_COLOR, max(1, int(s(1.5))))
-
-    # 贝塞尔曲线近似
-    def bezier_point(t, p0, p1, p2):
-        x = (1 - t) ** 2 * p0[0] + 2 * (1 - t) * t * p1[0] + t ** 2 * p2[0]
-        y = (1 - t) ** 2 * p0[1] + 2 * (1 - t) * t * p1[1] + t ** 2 * p2[1]
-        return (x, y)
-
-    # 第一段 (蓝)
-    pts1 = [bezier_point(i / 19.0, (s(30), s(72)), (s(42), s(72)), (s(54), s(48)))
-            for i in range(20)]
-    # 第二段 (青)
-    pts2 = [bezier_point(i / 19.0, (s(54), s(48)), (s(66), s(44)), (s(82), s(28)))
-            for i in range(20)]
-
-    thickness = max(2, int(s(7)))
-
-    # 绘制第一段
-    for i in range(len(pts1) - 1):
-        draw.line([pts1[i], pts1[i + 1]], fill=START_COLOR, width=thickness)
-    circle(pts1[0][0], pts1[0][1], thickness / 2, START_COLOR)
-    circle(pts1[-1][0], pts1[-1][1], thickness / 2, START_COLOR)
-
-    # 绘制第二段
-    for i in range(len(pts2) - 1):
-        draw.line([pts2[i], pts2[i + 1]], fill=MIDDLE_COLOR, width=thickness)
-    circle(pts2[0][0], pts2[0][1], thickness / 2, MIDDLE_COLOR)
-    circle(pts2[-1][0], pts2[-1][1], thickness / 2, MIDDLE_COLOR)
-
-    # 中间节点
-    circle(s(54), s(48), s(4), MIDDLE_COLOR)
-
-    # 终点
-    ex, ey = s(82), s(28)
-    circle(ex, ey, s(10), END_COLOR)
-    circle(ex, ey, s(5), WHITE)
-
-    # 装饰粒子
-    circle(s(38), s(60), s(2), START_COLOR)
-    circle(s(66), s(38), s(2.5), END_COLOR)
-    circle(s(74), s(32), s(1.5), MIDDLE_COLOR)
-
-    return img
+    """托盘用 PNG 图标（圆角方形底）。透明背景时返回安全区前景。"""
+    if transparent_bg:
+        return icon_art.draw_icon(img_size, background=False, safe=True, mask='square')
+    return icon_art.draw_icon(img_size, mask='rounded')
 
 
 def _remove_conflicts(res_dir, name, extensions=None):
@@ -122,6 +59,62 @@ def _remove_conflicts(res_dir, name, extensions=None):
                 path = os.path.join(root, f)
                 os.remove(path)
                 print(f"  清理冲突: {os.path.relpath(path, res_dir)}")
+
+
+def _adaptive_foreground_vector():
+    """108dp adaptive 前景矢量。坐标由 icon_art 的安全区变换直接算出，避免手抄漂移。"""
+    k, tx, ty = icon_art._transform(108.0, safe=True)
+
+    def p(x, y):
+        return '{:.3f}, {:.3f}'.format(x * k + tx, y * k + ty)
+
+    c = icon_art._TRAIL_CUBICS
+    (sx, sy) = c[0][0]
+    path = (
+        'M{} C {} {} {} C {} {} {}'.format(
+            p(sx, sy),
+            p(*c[0][1]), p(*c[0][2]), p(*c[0][3]),
+            p(*c[1][1]), p(*c[1][2]), p(*c[1][3]),
+        )
+    )
+    cx = round(icon_art.END_CENTER[0] * k + tx, 3)
+    cy = round(icon_art.END_CENTER[1] * k + ty, 3)
+    ro = icon_art.END_RADIUS * k
+    ri = icon_art.END_CORE_RADIUS * k
+    sw = icon_art.TRAIL_WIDTH * k
+    bg = '#{:02X}{:02X}{:02X}'.format(*icon_art.BG[:3])
+    trail = '#{:02X}{:02X}{:02X}'.format(*icon_art.TRAIL[:3])
+    end = '#{:02X}{:02X}{:02X}'.format(*icon_art.END[:3])
+
+    def circle(cx, cy, r):
+        return ('M{0},{1}m-{2},0a{2},{2} 0,1 1,{3} 0a{2},{2} 0,1 1,-{3} 0'
+                .format(cx, cy, round(r, 3), round(r * 2, 3)))
+
+    return '''<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- 米白 S 形轨迹（安全区内，最大外径 ≤ 64dp） -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="{trail}"
+        android:strokeWidth="{sw}"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="{path}" />
+
+    <!-- 琥珀终点环：外圆 + 松石内芯 -->
+    <path
+        android:fillColor="{end}"
+        android:pathData="{outer}" />
+    <path
+        android:fillColor="{bg}"
+        android:pathData="{inner}" />
+</vector>'''.format(trail=trail, sw=round(sw, 3), path=path, end=end,
+                    outer=circle(cx, cy, ro), inner=circle(cx, cy, ri), bg=bg)
 
 
 def _write_adaptive_xmls(res_dir):
@@ -171,7 +164,7 @@ def _write_adaptive_xmls(res_dir):
     android:viewportHeight="108"
     android:viewportWidth="108">
     <path
-        android:fillColor="#F4F1E8"
+        android:fillColor="#0C6B63"
         android:pathData="M0,0h108v108h-108z" />
 </vector>'''
     with open(os.path.join(drawable_dir, 'ic_launcher_background.xml'), 'w', encoding='utf-8') as f:
@@ -180,74 +173,8 @@ def _write_adaptive_xmls(res_dir):
     # drawable-v24/ic_launcher_foreground.xml (前景矢量)
     drawable24_dir = os.path.join(res_dir, 'drawable-v24')
     os.makedirs(drawable24_dir, exist_ok=True)
-    fg_xml = '''<?xml version="1.0" encoding="utf-8"?>
-<vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="108dp"
-    android:height="108dp"
-    android:viewportWidth="108"
-    android:viewportHeight="108">
-
-    <!-- 起点 -->
-    <path
-        android:fillColor="#F4F1E8"
-        android:pathData="M30,72m-6,0a6,6 0,1 1,12 0a6,6 0,1 1,-12 0" />
-
-    <!-- 起点外圈 -->
-    <path
-        android:fillColor="#00000000"
-        android:strokeColor="#F4F1E8"
-        android:strokeWidth="1.5"
-        android:pathData="M30,72m-10,0a10,10 0,1 1,20 0a10,10 0,1 1,-20 0" />
-
-    <!-- 轨迹曲线第一段 -->
-    <path
-        android:fillColor="#00000000"
-        android:strokeColor="#F4F1E8"
-        android:strokeWidth="7"
-        android:strokeLineCap="round"
-        android:pathData="M30,72 C42,72 42,52 54,48" />
-
-    <!-- 轨迹曲线第二段 -->
-    <path
-        android:fillColor="#00000000"
-        android:strokeColor="#F4F1E8"
-        android:strokeWidth="7"
-        android:strokeLineCap="round"
-        android:pathData="M54,48 C66,44 76,32 82,28" />
-
-    <!-- 终点节点 -->
-    <path
-        android:fillColor="#EFB75F"
-        android:pathData="M82,28m-10,0a10,10 0,1 1,20 0a10,10 0,1 1,-20 0" />
-
-    <!-- 终点内圆 -->
-    <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M82,28m-5,0a5,5 0,1 1,10 0a5,5 0,1 1,-10 0" />
-
-    <!-- 中间节点 -->
-    <path
-        android:fillColor="#F4F1E8"
-        android:pathData="M54,48m-4,0a4,4 0,1 1,8 0a4,4 0,1 1,-8 0" />
-
-    <!-- 装饰粒子 -->
-    <path
-        android:fillColor="#F4F1E8"
-        android:alpha="0.7"
-        android:pathData="M38,60m-2,0a2,2 0,1 1,4 0a2,2 0,1 1,-4 0" />
-
-    <path
-        android:fillColor="#EFB75F"
-        android:alpha="0.7"
-        android:pathData="M66,38m-2.5,0a2.5,2.5 0,1 1,5 0a2.5,2.5 0,1 1,-5 0" />
-
-    <path
-        android:fillColor="#F4F1E8"
-        android:alpha="0.8"
-        android:pathData="M74,32m-1.5,0a1.5,1.5 0,1 1,3 0a1.5,1.5 0,1 1,-3 0" />
-</vector>'''
     with open(os.path.join(drawable24_dir, 'ic_launcher_foreground.xml'), 'w', encoding='utf-8') as f:
-        f.write(fg_xml)
+        f.write(_adaptive_foreground_vector())
 
     # splash.xml (启动页)
     with open(os.path.join(drawable_dir, 'splash.xml'), 'w', encoding='utf-8') as f:
@@ -255,11 +182,7 @@ def _write_adaptive_xmls(res_dir):
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item>
         <shape android:shape="rectangle">
-            <gradient
-                android:angle="135"
-                android:startColor="#0C6B63"
-                android:endColor="#0C6B63"
-                android:type="linear" />
+            <solid android:color="#0C6B63" />
         </shape>
     </item>
     <item
@@ -345,16 +268,17 @@ def main():
         launcher_size = LAUNCHER_SIZES[dirname]
         fg_size = FOREGROUND_SIZES[dirname]
 
-        # 启动图标 (含背景)
+        # 启动图标 (圆角方形底)
         icon = _draw_trail_icon(launcher_size, transparent_bg=False)
         icon.save(os.path.join(out_dir, 'ic_launcher.png'), 'PNG')
         print(f"  OK  {dirname}/ic_launcher.png ({launcher_size}x{launcher_size})")
 
         # 圆形图标
-        icon.save(os.path.join(out_dir, 'ic_launcher_round.png'), 'PNG')
+        round_icon = icon_art.draw_icon(launcher_size, mask='circle')
+        round_icon.save(os.path.join(out_dir, 'ic_launcher_round.png'), 'PNG')
         print(f"  OK  {dirname}/ic_launcher_round.png ({launcher_size}x{launcher_size})")
 
-        # Adaptive 前景 (透明背景)
+        # Adaptive 前景 (透明背景, 安全区小图形)
         fg = _draw_trail_icon(fg_size, transparent_bg=True)
         fg.save(os.path.join(out_dir, 'ic_launcher_foreground.png'), 'PNG')
         print(f"  OK  {dirname}/ic_launcher_foreground.png ({fg_size}x{fg_size})")

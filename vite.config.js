@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { defineConfig } from 'vite';
 
@@ -37,6 +37,9 @@ export default defineConfig({
           // 移除全部本地 <script src="./js/*.js">，改为单个合并脚本。
           // 腾讯地图 SDK 保持外部 CDN；Chart.js 已本地 vendor（连同 app.js 一起进 APK）。
           out = out.replace(/<script[^>]*src="\.?\/?js\/[^"]*"[^>]*>\s*<\/script>/g, '');
+          // Chart.js 已被 generateBundle 内联进 assets/app.js（产物不再有 vendor/ 目录）。
+          // 不移除这条 <script> 会在生产构建里 404；开发模式不走本插件，仍直接加载 vendor 文件。
+          out = out.replace(/<script[^>]*src="\.?\/?vendor\/[^"]*"[^>]*>\s*<\/script>\s*/g, '');
           out = out.replace(
             '</body>',
             `  <script src="./assets/app.js"></script>\n</body>`
@@ -65,16 +68,29 @@ export default defineConfig({
         // 合并为一个文件：Chart.js UMD 与全局脚本共享同一作用域（UMD 工厂自执行，互不干扰）
         this.emitFile({ type: 'asset', fileName: 'assets/app.js', source: chart + '\n;\n' + app });
         // PWA 资源：manifest / Service Worker / 图标复制到产物根
-        for (const f of ['manifest.webmanifest', 'sw.js']) {
+        for (const f of ['manifest.webmanifest', 'sw.js', 'favicon.svg']) {
           try {
             this.emitFile({ type: 'asset', fileName: f, source: readFileSync(join(root, f), 'utf8') });
           } catch (e) {}
         }
-        for (const f of ['icon-192.png', 'icon-512.png', 'icon-512-maskable.png']) {
+        for (const f of ['icon-192.png', 'icon-192-maskable.png', 'icon-512.png', 'icon-512-maskable.png', 'apple-touch-icon.png']) {
           try {
             this.emitFile({ type: 'asset', fileName: `icons/${f}`, source: readFileSync(join(root, 'icons', f)) });
           } catch (e) {}
         }
+      },
+      writeBundle() {
+        // Vite 会把 <link rel="manifest"> 改写为带 hash 的 assets/ 副本；而 manifest 里的
+        // start_url / scope / icons 全是相对路径，必须留在产物根目录才解析正确。
+        try {
+          const htmlPath = join(root, 'dist', 'index.html');
+          let html = readFileSync(htmlPath, 'utf8');
+          const fixed = html.replace(
+            /href="\.\/assets\/manifest-[^"]+\.webmanifest"/g,
+            'href="./manifest.webmanifest"'
+          );
+          if (fixed !== html) writeFileSync(htmlPath, fixed, 'utf8');
+        } catch (e) {}
       }
     }
   ]
