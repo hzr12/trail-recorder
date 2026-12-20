@@ -61,8 +61,6 @@ App.prototype._initSpeedChart = function () {
     try { this._speedChart.destroy(); } catch (e) {}
     this._speedChart = null;
   }
-  // 图例：速度等级（10 档）+ 颜色，与地图/分享卡一致
-  this._renderSpeedLegend();
   const isDark = document.documentElement.getAttribute('data-theme') !== 'light';
   const gridColor = isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.08)';
   const textColor = isDark ? 'rgba(255,255,255,0.5)' : 'rgba(0,0,0,0.5)';
@@ -124,9 +122,9 @@ App.prototype._renderSpeedLegend = function () {
     const hi = lv.max === Infinity ? '' : Math.round(lv.max * 3.6);
     prevMax = lv.max === Infinity ? prevMax : lv.max;
     const range = hi === '' ? `${lo}+` : `${lo}-${hi}`;
-    return `<span class="speed-legend-item" title="${lv.label} ${range} km/h"><i style="background:${lv.color}"></i>${lv.label} ${range}</span>`;
+    return `<span class="speed-legend-item" title="${lv.label} ${range} km/h"><i style="background:${lv.color}"></i>${range}</span>`;
   }).join('');
-  el.innerHTML = `<div class="speed-legend-row">${items}</div>`;
+  el.innerHTML = `<div class="speed-legend-row">${items}</div><div class="speed-legend-row">单位 km/h</div>`;
 };
 
 App.prototype._destroySpeedChart = function () {

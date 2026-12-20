@@ -135,21 +135,8 @@
             </div>
           </details>
 
-          <!-- 速度色阶：与地图上的轨迹着色一一对应 -->
-          <div class="speed-legend" aria-label="轨迹速度色阶">
-            <div class="speed-legend-row">
-              <span class="speed-legend-item"><i class="legend-walk"></i>0–10 km/h</span>
-              <span class="speed-legend-item"><i class="legend-bike"></i>10–20</span>
-              <span class="speed-legend-item"><i class="legend-bus"></i>20–60</span>
-              <span class="speed-legend-item"><i class="legend-car"></i>60–120</span>
-            </div>
-            <div class="speed-legend-row">
-              <span class="speed-legend-item"><i class="legend-train"></i>120–200</span>
-              <span class="speed-legend-item"><i class="legend-hsr"></i>200–350</span>
-              <span class="speed-legend-item"><i class="legend-sct"></i>&gt;350</span>
-              <span class="speed-legend-item">单位 km/h</span>
-            </div>
-          </div>
+          <!-- 速度色阶：与地图上的轨迹着色一一对应（JS 按 CONFIG 10 档动态渲染） -->
+          <div class="speed-legend" id="speed-legend" aria-label="轨迹速度色阶"></div>
         </div>
 
         <div id="speed-chart-section" class="speed-chart-section hidden">
@@ -160,7 +147,6 @@
               <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="6 9 12 15 18 9"/></svg>
             </button>
           </div>
-          <div class="speed-legend" id="speed-legend"></div>
           <div class="speed-chart-body" id="speed-chart-body"><canvas id="speed-chart-canvas"></canvas></div>
         </div>
 

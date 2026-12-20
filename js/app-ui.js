@@ -11,6 +11,8 @@
  */
 
 App.prototype._setupFlatUI = function () {
+  // ── 速度图例（更多操作与速度曲线之间，启动即渲染 10 档） ──
+  if (typeof this._renderSpeedLegend === 'function') this._renderSpeedLegend();
   // ── 地图工具：缩放 / 图层切换 ──
   const zoomIn = document.getElementById('map-zoom-in');
   const zoomOut = document.getElementById('map-zoom-out');
