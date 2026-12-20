@@ -1133,7 +1133,8 @@ class App {
       // 静止自动暂停检查（仅手动开关开启时生效，统一用校准后时钟）
       this._checkAutoPause(this._lastSpeed, this.gpsManager.calibratedNow);
 
-      this._fetchWeather();
+      // 定位成功刷新天气；首次定位强制刷新（绕过节流，确保用真实位置而非默认坐标）
+      this._fetchWeather(this._firstFix);
 
       this.mapManager.setLocation(convPos, pos.accuracy, pos.heading);
 

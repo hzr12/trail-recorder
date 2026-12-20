@@ -33,23 +33,24 @@ App._weatherCodeToZh = function (code) {
   return map[code] || '';
 };
 
-App.prototype._fetchWeather = function () {
+App.prototype._fetchWeather = function (force) {
   if (!navigator.onLine) return;
   if (this.gpsManager.isPowerSaving) return;
+  // 未定位时不拉取：避免用默认坐标（北京）取到错误位置的温度
+  if (!this.myPosition) return;
   const now = Date.now();
-  if (this._lastWeatherFetch && now - this._lastWeatherFetch < 300000) return;
-  if (this._lastWeatherPos && this.myPosition) {
-    const d = calcDistance(this.myPosition, this._lastWeatherPos);
-    if (d < 1000 && now - this._lastWeatherFetch < 1800000) return;
+  if (!force) {
+    if (this._lastWeatherFetch && now - this._lastWeatherFetch < 300000) return;
+    if (this._lastWeatherPos) {
+      const d = calcDistance(this.myPosition, this._lastWeatherPos);
+      if (d < 1000 && now - this._lastWeatherFetch < 1800000) return;
+    }
   }
   this._lastWeatherFetch = now;
-  this._lastWeatherPos = this.myPosition ? { lat: this.myPosition.lat, lng: this.myPosition.lng } : this._lastWeatherPos;
-  const pos = this.myPosition;
-  const lat = pos?.lat ?? 39.9;
-  const lng = pos?.lng ?? 116.4;
-  // 主力源 wttr.in（中文描述 + 日出日落 + 湿度风力），失败降级 Open-Meteo
-  this._fetchWeatherWttrIn(lat, lng)
-    .catch(() => this._fetchWeatherOpenMeteo(lat, lng).catch(() => {}));
+  this._lastWeatherPos = { lat: this.myPosition.lat, lng: this.myPosition.lng };
+  // 主力源 wttr.in（中文描述 + 日出日落 + 湿度风力），失败降级 Open-Meteo（15 分钟网格）
+  this._fetchWeatherWttrIn(this.myPosition.lat, this.myPosition.lng)
+    .catch(() => this._fetchWeatherOpenMeteo(this.myPosition.lat, this.myPosition.lng).catch(() => {}));
 };
 
 App.prototype._fetchWeatherOpenMeteo = function (lat, lng) {
