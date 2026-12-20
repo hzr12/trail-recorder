@@ -64,6 +64,17 @@ export default defineConfig({
           .join('\n;\n');
         // 合并为一个文件：Chart.js UMD 与全局脚本共享同一作用域（UMD 工厂自执行，互不干扰）
         this.emitFile({ type: 'asset', fileName: 'assets/app.js', source: chart + '\n;\n' + app });
+        // PWA 资源：manifest / Service Worker / 图标复制到产物根
+        for (const f of ['manifest.webmanifest', 'sw.js']) {
+          try {
+            this.emitFile({ type: 'asset', fileName: f, source: readFileSync(join(root, f), 'utf8') });
+          } catch (e) {}
+        }
+        for (const f of ['icon-192.png', 'icon-512.png', 'icon-512-maskable.png']) {
+          try {
+            this.emitFile({ type: 'asset', fileName: `icons/${f}`, source: readFileSync(join(root, 'icons', f)) });
+          } catch (e) {}
+        }
       }
     }
   ]

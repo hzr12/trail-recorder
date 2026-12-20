@@ -35,11 +35,11 @@ FOREGROUND_SIZES = {
 }
 
 # ---------- 颜色 ----------
-# 与 css/theme.css 扁平纸面主题保持一致：暖白背景 + 松石强调色
-BG_COLOR = (244, 241, 232)     # #F4F1E8
-START_COLOR = (12, 107, 99)    # #0C6B63
-END_COLOR = (73, 104, 47)      # #49682F
-MIDDLE_COLOR = (45, 91, 158)   # #2D5B9E
+# 与新 favicon.svg 一致：松石底 + 米白轨迹 + 琥珀终点
+BG_COLOR = (12, 107, 99)      # #0C6B63 松石底
+START_COLOR = (244, 241, 232) # #F4F1E8 米白轨迹
+END_COLOR = (239, 183, 95)   # #EFB75F 琥珀终点
+MIDDLE_COLOR = (244, 241, 232) # #F4F1E8 米白轨迹
 WHITE = (255, 255, 255)
 TRANSPARENT = (0, 0, 0, 0)
 
@@ -156,7 +156,7 @@ def _write_adaptive_xmls(res_dir):
     os.makedirs(values_dir, exist_ok=True)
     color_xml = '''<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="ic_launcher_background">#F4F1E8</color>
+    <color name="ic_launcher_background">#0C6B63</color>
 </resources>'''
     with open(os.path.join(values_dir, 'ic_launcher_background.xml'), 'w', encoding='utf-8') as f:
         f.write(color_xml)
@@ -189,20 +189,20 @@ def _write_adaptive_xmls(res_dir):
 
     <!-- 起点 -->
     <path
-        android:fillColor="#0C6B63"
+        android:fillColor="#F4F1E8"
         android:pathData="M30,72m-6,0a6,6 0,1 1,12 0a6,6 0,1 1,-12 0" />
 
     <!-- 起点外圈 -->
     <path
         android:fillColor="#00000000"
-        android:strokeColor="#0C6B63"
+        android:strokeColor="#F4F1E8"
         android:strokeWidth="1.5"
         android:pathData="M30,72m-10,0a10,10 0,1 1,20 0a10,10 0,1 1,-20 0" />
 
     <!-- 轨迹曲线第一段 -->
     <path
         android:fillColor="#00000000"
-        android:strokeColor="#0C6B63"
+        android:strokeColor="#F4F1E8"
         android:strokeWidth="7"
         android:strokeLineCap="round"
         android:pathData="M30,72 C42,72 42,52 54,48" />
@@ -210,14 +210,14 @@ def _write_adaptive_xmls(res_dir):
     <!-- 轨迹曲线第二段 -->
     <path
         android:fillColor="#00000000"
-        android:strokeColor="#0C6B63"
+        android:strokeColor="#F4F1E8"
         android:strokeWidth="7"
         android:strokeLineCap="round"
         android:pathData="M54,48 C66,44 76,32 82,28" />
 
     <!-- 终点节点 -->
     <path
-        android:fillColor="#49682F"
+        android:fillColor="#EFB75F"
         android:pathData="M82,28m-10,0a10,10 0,1 1,20 0a10,10 0,1 1,-20 0" />
 
     <!-- 终点内圆 -->
@@ -227,22 +227,22 @@ def _write_adaptive_xmls(res_dir):
 
     <!-- 中间节点 -->
     <path
-        android:fillColor="#0C6B63"
+        android:fillColor="#F4F1E8"
         android:pathData="M54,48m-4,0a4,4 0,1 1,8 0a4,4 0,1 1,-8 0" />
 
     <!-- 装饰粒子 -->
     <path
-        android:fillColor="#0C6B63"
+        android:fillColor="#F4F1E8"
         android:alpha="0.7"
         android:pathData="M38,60m-2,0a2,2 0,1 1,4 0a2,2 0,1 1,-4 0" />
 
     <path
-        android:fillColor="#49682F"
+        android:fillColor="#EFB75F"
         android:alpha="0.7"
         android:pathData="M66,38m-2.5,0a2.5,2.5 0,1 1,5 0a2.5,2.5 0,1 1,-5 0" />
 
     <path
-        android:fillColor="#0C6B63"
+        android:fillColor="#F4F1E8"
         android:alpha="0.8"
         android:pathData="M74,32m-1.5,0a1.5,1.5 0,1 1,3 0a1.5,1.5 0,1 1,-3 0" />
 </vector>'''
@@ -257,8 +257,8 @@ def _write_adaptive_xmls(res_dir):
         <shape android:shape="rectangle">
             <gradient
                 android:angle="135"
-                android:startColor="#F4F1E8"
-                android:endColor="#1E3A5F"
+                android:startColor="#0C6B63"
+                android:endColor="#0C6B63"
                 android:type="linear" />
         </shape>
     </item>
