@@ -252,7 +252,9 @@ input, textarea, [contenteditable="true"] { user-select: text; }
 
 .speed-legend { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 5px; }
 .speed-legend-row { display: flex; align-items: center; flex-wrap: wrap; gap: 5px 12px; }
-.speed-legend-item { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); font-size: 10px; white-space: nowrap; }
+.speed-legend-item { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); font-size: 9px; white-space: nowrap; flex: 1 1 auto; }
+.speed-legend-item:last-child { flex: 0 0 auto; margin-left: auto; }
+.speed-legend-unit { display: inline-flex; align-items: center; color: var(--muted); font-size: 8px; white-space: nowrap; margin-left: auto; opacity: 0.8; }
 .speed-legend-item i { display: inline-block; width: 10px; height: 4px; border-radius: 1px; }
 /* 与 map.js 的 _speedColorLight / _speedColorMap 保持同步 */
 .legend-walk { background: #34C759; } .legend-bike { background: #FF9500; } .legend-bus { background: #FF3B30; }
