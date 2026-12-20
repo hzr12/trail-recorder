@@ -85,6 +85,8 @@ jobs:
           echo "vector fg: $(ls "$RES/drawable-v24/ic_launcher_foreground.xml" 2>/dev/null || echo 'MISSING')"
 
       - name: 构建 Web 前端（Vite 打包，输出 dist/）
+        env:
+          TENCENT_MAP_KEY: ${{ secrets.TENCENT_MAP_KEY }}
         run: |
           npm ci --no-audit --no-fund
           npm run build

@@ -14,6 +14,9 @@ function scriptOrder() {
   return files;
 }
 
+// 腾讯地图 Key：构建时从环境变量注入（CI 用 secrets.TENCENT_MAP_KEY，本地开发回退官方示例 key）
+const MAP_KEY = process.env.TENCENT_MAP_KEY || 'OB4BZ-D4W3U-B7VVO-4PJWW-6TKDJ-WPB77';
+
 export default defineConfig({
   base: './',
   build: {
@@ -29,9 +32,11 @@ export default defineConfig({
       transformIndexHtml: {
         order: 'post',
         handler(html) {
+          // 注入地图 Key（index.html 占位符 %TENCENT_MAP_KEY%）
+          let out = html.replace(/%TENCENT_MAP_KEY%/g, MAP_KEY);
           // 移除全部本地 <script src="./js/*.js">，改为单个合并脚本。
           // 腾讯地图 SDK 保持外部 CDN；Chart.js 已本地 vendor（连同 app.js 一起进 APK）。
-          let out = html.replace(/<script[^>]*src="\.?\/?js\/[^"]*"[^>]*>\s*<\/script>/g, '');
+          out = out.replace(/<script[^>]*src="\.?\/?js\/[^"]*"[^>]*>\s*<\/script>/g, '');
           out = out.replace(
             '</body>',
             `  <script src="./assets/app.js"></script>\n</body>`
