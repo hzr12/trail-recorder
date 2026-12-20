@@ -1431,12 +1431,12 @@ class App {
     } catch (e) {}
     if (!accent) accent = isDark ? '#7CDACC' : '#0C6B63';
     const tint = accent + '26';
-    // 速度曲线
+    // 速度曲线（段染色由 segment.borderColor 处理，这里只更新网格/文字；填充保持浅色）
     if (this._speedChart) {
       const ds = this._speedChart.data.datasets[0];
       if (ds) {
-        ds.borderColor = accent;
-        ds.backgroundColor = tint;
+        // 不覆盖 segment.borderColor（段染色）；只调填充透明度
+        ds.backgroundColor = isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.04)';
       }
       const scales = this._speedChart.options.scales;
       if (scales?.x?.ticks) scales.x.ticks.color = textColor;

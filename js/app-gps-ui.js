@@ -64,6 +64,13 @@ App.prototype._initSpeedChart = function () {
   const isDark = document.documentElement.getAttribute('data-theme') !== 'light';
   const gridColor = isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.08)';
   const textColor = isDark ? 'rgba(255,255,255,0.5)' : 'rgba(0,0,0,0.5)';
+  // 速度 → 等级色（与地图轨迹/分享卡图例一致）：segment.borderColor 按每段终点速度取色
+  const speedColorOf = (speed) => {
+    if (!this.mapManager) return '#0C6B63';
+    const key = this.mapManager._speedColorKey(speed);
+    const c = this.mapManager._speedColorMap[key];
+    return c ? `rgba(${c.r},${c.g},${c.b},${c.a != null ? c.a : 0.9})` : '#0C6B63';
+  };
   this._speedChart = new Chart(canvas, {
     type: 'line',
     data: {
@@ -71,10 +78,14 @@ App.prototype._initSpeedChart = function () {
         data: [],
         borderColor: '#0C6B63',
         backgroundColor: 'rgba(12,107,99,0.15)',
-        borderWidth: 1.5,
+        borderWidth: 2,
         pointRadius: 0,
         tension: 0.3,
-        fill: true
+        fill: true,
+        segment: {
+          // 每段按其速度等级染色（与图例一致：walk 绿 / bike 蓝 / car 红 / train 紫 / hsr 靛 / sct 蓝）
+          borderColor: (ctx) => speedColorOf(ctx.p1.parsed.y)
+        }
       }]
     },
     options: {
