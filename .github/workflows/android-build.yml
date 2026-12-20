@@ -67,6 +67,23 @@ jobs:
         working-directory: native
         run: npx cap add android || true
 
+      - name: 注入版本号（tag 触发时用 tag 版本，否则 dev）
+        working-directory: native
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            VER="${GITHUB_REF_NAME#v}"
+            VERCODE="${VER//./}"
+            VERCODE="${VERCODE//[^0-9]/}"
+            VERCODE="${VERCODE:-1}"
+            sed -i "s|versionName \"[^\"]*\"|versionName \"$VER\"|" android/app/build.gradle
+            sed -i "s|versionCode [0-9]*|versionCode $VERCODE|" android/app/build.gradle
+            echo "已注入版本: $VER (code $VERCODE)"
+          else
+            echo "非 tag 触发，保持 dev 版本"
+          fi
+          grep -E "versionName|versionCode" android/app/build.gradle
+
+
       - name: 生成自定义 APP 图标
         working-directory: native
         run: |
