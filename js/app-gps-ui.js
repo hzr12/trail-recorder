@@ -124,13 +124,12 @@ App.prototype._renderSpeedLegend = function () {
     const range = hi === '' ? `${lo}+` : `${lo}-${hi}`;
     return `<span class="speed-legend-item" title="${lv.label} ${range} km/h"><i style="background:${lv.color}"></i>${range}</span>`;
   });
-  // 三行：第一行 4 个图例 + 单位 km/h（最右），第二行 3 个，第三行 3 个
-  const row1 = items.slice(0, 4).join('');
-  const row2 = items.slice(4, 7).join('');
-  const row3 = items.slice(7).join('');
-  el.innerHTML = `<div class="speed-legend-row">${row1}<span class="speed-legend-unit">km/h</span></div>` +
-    `<div class="speed-legend-row">${row2}</div>` +
-    `<div class="speed-legend-row">${row3}</div>`;
+  // 三行：第一行「图例」文字 + km/h 最右，后两行各 5 个图例
+  const row1 = items.slice(0, 5).join('');
+  const row2 = items.slice(5).join('');
+  el.innerHTML = `<div class="speed-legend-head"><span class="speed-legend-title">图例</span><span class="speed-legend-unit">km/h</span></div>` +
+    `<div class="speed-legend-row">${row1}</div>` +
+    `<div class="speed-legend-row">${row2}</div>`;
 };
 
 App.prototype._destroySpeedChart = function () {
