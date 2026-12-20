@@ -19,7 +19,7 @@ const TrailAnalysis = {
     for (const lv of this.SPEED_LEVELS) {
       if (speed < lv.max) return lv.mode;
     }
-    return 'sct';
+    return 'air';
   },
 
   modeLabel(mode) {
@@ -79,7 +79,7 @@ const TrailAnalysis = {
     if (Number.isFinite(lv.max)) {
       return `≤${Math.round(lv.max * 3.6)}km/h`;
     }
-    // 上限为 Infinity 的档（sct）：取上一档上限
+    // 上限为 Infinity 的档（air）：取上一档上限
     for (let i = idx - 1; i >= 0; i--) {
       if (Number.isFinite(levels[i].max)) {
         return `>${Math.round(levels[i].max * 3.6)}km/h`;

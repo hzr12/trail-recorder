@@ -83,7 +83,7 @@ App.prototype._initSpeedChart = function () {
         tension: 0.3,
         fill: true,
         segment: {
-          // 每段按其速度等级染色（与图例一致：walk 绿 / bike 蓝 / car 红 / train 紫 / hsr 靛 / sct 蓝）
+          // 每段按其速度等级染色（与图例一致：walk 绿 / bike 蓝 / car 红 / train 紫 / hsr 靛 / air 靛）
           borderColor: (ctx) => speedColorOf(ctx.p1.parsed.y)
         }
       }]

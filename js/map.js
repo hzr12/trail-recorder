@@ -439,23 +439,29 @@ class MapManager {
   // ----- 速度→色阶映射 -----
 
   _speedColorDark = {
+    stop:  { r: 155, g: 163, b: 175, a: 0.65 },
     walk:  { r: 0,   g: 229, b: 204, a: 0.70 },
+    run:   { r: 255, g: 179, b: 0,   a: 0.75 },
     bike:  { r: 255, g: 215, b: 0,   a: 0.75 },
     bus:   { r: 255, g: 140, b: 0,   a: 0.80 },
     car:   { r: 255, g: 94,  b: 51,  a: 0.82 },
     train: { r: 255, g: 51,  b: 102, a: 0.85 },
     hsr:   { r: 191, g: 64,  b: 255, a: 0.90 },
-    sct:   { r: 94,  g: 92,  b: 230, a: 0.92 },
+    maglev: { r: 0,   g: 184, b: 217, a: 0.90 },
+    air:   { r: 94,  g: 92,  b: 230, a: 0.92 },
   };
 
   _speedColorLight = {
+    stop:  { r: 156, g: 163, b: 175, a: 0.60 },
     walk:  { r: 52,  g: 199, b: 89,  a: 0.65 },
+    run:   { r: 255, g: 159, b: 10,  a: 0.70 },
     bike:  { r: 255, g: 149, b: 0,   a: 0.70 },
     bus:   { r: 255, g: 59,  b: 48,  a: 0.75 },
     car:   { r: 255, g: 45,  b: 85,  a: 0.78 },
     train: { r: 175, g: 82,  b: 222, a: 0.80 },
     hsr:   { r: 88,  g: 86,  b: 214, a: 0.85 },
-    sct:   { r: 0,   g: 122, b: 255, a: 0.88 },
+    maglev: { r: 0,   g: 169, b: 201, a: 0.85 },
+    air:   { r: 0,   g: 122, b: 255, a: 0.88 },
   };
 
   get _speedColorMap() {
@@ -474,7 +480,7 @@ class MapManager {
     for (const lv of levels) {
       if (speed < lv.max) return lv.mode;
     }
-    return 'sct';
+    return 'air';
   }
 
   _segmentSpeed(p0, p1) {

@@ -124,14 +124,19 @@ const CONFIG = {
   TRAIL_SEGMENT_MIN_MS: 10000,   // 段最短时长（毫秒），过短并入相邻段
 
   // 速度等级表（单一来源：map.js 着色、trail-analysis.js 分段共用）
+  // 档位（km/h）：静止 0-1 / 步行 1-8 / 跑步 8-15 / 骑行 15-30 / 公交 30-60 /
+  //            驾车 60-120 / 火车 120-200 / 高铁 200-350 / 磁悬浮 350-450 / 航空 450+
   TRAIL_SPEED_LEVELS: [
-    { mode: 'walk',  max: 2.78,    label: '步行', color: '#00E5CC' },
-    { mode: 'bike',  max: 5.56,    label: '骑行', color: '#FFD700' },
-    { mode: 'bus',   max: 16.67,   label: '公交', color: '#FF8C00' },
-    { mode: 'car',   max: 33.33,   label: '驾车', color: '#FF5E33' },
-    { mode: 'train', max: 55.56,   label: '火车', color: '#FF3366' },
-    { mode: 'hsr',   max: 97.22,   label: '高铁', color: '#BF40FF' },
-    { mode: 'sct',   max: Infinity, label: '超高速', color: '#5E5CE6' },
+    { mode: 'stop',   max: 0.28,    label: '静止', color: '#9BA3AF' },
+    { mode: 'walk',   max: 2.22,    label: '步行', color: '#00E5CC' },
+    { mode: 'run',    max: 4.17,    label: '跑步', color: '#FFB300' },
+    { mode: 'bike',   max: 8.33,    label: '骑行', color: '#FFD700' },
+    { mode: 'bus',    max: 16.67,   label: '公交', color: '#FF8C00' },
+    { mode: 'car',    max: 33.33,   label: '驾车', color: '#FF5E33' },
+    { mode: 'train',  max: 55.56,   label: '火车', color: '#FF3366' },
+    { mode: 'hsr',    max: 97.22,   label: '高铁', color: '#BF40FF' },
+    { mode: 'maglev', max: 125.0,   label: '磁悬浮', color: '#00B8D9' },
+    { mode: 'air',    max: Infinity, label: '航空', color: '#5E5CE6' },
   ],
 
   // ----- GPS 节流（百度式速度自适应）-----

@@ -186,11 +186,11 @@ const testCode = `
   const seg = [];
   let lngAcc = 0;
   for (let i = 0; i < 12; i++) { lngAcc += 7 / M_DEG; seg.push({ lat: 0, lng: lngAcc, time: (i + 1) * 5000, speed: 1.4, accuracy: 5 }); }
-  for (let i = 12; i < 24; i++) { lngAcc += 20 / M_DEG; seg.push({ lat: 0, lng: lngAcc, time: (i + 1) * 5000, speed: 4.0, accuracy: 5 }); }
+  for (let i = 12; i < 24; i++) { lngAcc += 20 / M_DEG; seg.push({ lat: 0, lng: lngAcc, time: (i + 1) * 5000, speed: 5.56, accuracy: 5 }); }
   const kp = TrailAnalysis.analyzeKeyPoints(seg);
   check('关键点 start 正确', kp.start && kp.start.type === 'start' && kp.start.lng === seg[0].lng);
   check('关键点 end 指向最后点', kp.end && kp.end.lng === seg[seg.length - 1].lng);
-  check('关键点 maxSpeed=4.0', kp.maxSpeed && Math.abs(kp.maxSpeed.speed - 4.0) < 0.01, 'got ' + (kp.maxSpeed && kp.maxSpeed.speed));
+  check('关键点 maxSpeed=5.56', kp.maxSpeed && Math.abs(kp.maxSpeed.speed - 5.56) < 0.01, 'got ' + (kp.maxSpeed && kp.maxSpeed.speed));
   const segs = TrailAnalysis.analyzeSegments(seg);
   check('分段>=2段', Array.isArray(segs) && segs.length >= 2, 'got ' + (segs && segs.length));
   check('分段含步行档 walk', segs.some(function (s) { return s.mode === 'walk'; }));
